@@ -1,0 +1,218 @@
+extends Node2D
+
+const ROOM_WIDTH := 256.0
+const ROOM_HEIGHT := 176.0
+const HUD_HEIGHT := 64.0
+const DOOR_CENTER_Y := HUD_HEIGHT + 88.0
+const DOOR_MIN_Y := HUD_HEIGHT + 64.0
+const DOOR_MAX_Y := HUD_HEIGHT + 120.0
+const SIDE_EXIT_TRIGGER_MARGIN := 6.0
+const SIDE_ENTRY_OFFSET := 8.0
+const VERTICAL_DOOR_CENTER_X := 128.0
+const VERTICAL_DOOR_MIN_X := 112.0
+const VERTICAL_DOOR_MAX_X := 144.0
+const VERTICAL_EXIT_TRIGGER_MARGIN := 6.0
+const VERTICAL_ENTRY_OFFSET := 8.0
+const START_ROOM := Vector2i(0, 0)
+const ROOM_GRID_TOLERANCE := 0.5
+
+@export var world_path: NodePath = NodePath("World")
+@export var player_path: NodePath = NodePath("Player")
+@export var doorway_walk_duration := 0.28
+@export var room_slide_duration := 2.5
+@export var scroll_pause_duration := 0.08
+
+@onready var world: Node2D = get_node(world_path)
+@onready var player = get_node(player_path)
+@onready var player_collision: CollisionShape2D = player.get_node_or_null("CollisionShape2D")
+
+var current_room_x := START_ROOM.x
+var current_room_y := START_ROOM.y
+var transitioning := false
+var transition_entry_y := DOOR_CENTER_Y
+var available_room_coords := {}
+
+
+func _ready() -> void:
+	_remove_embedded_scene_helpers()
+	_refresh_available_room_coords()
+	world.position = Vector2.ZERO
+	player.position = Vector2(128, 212)
+
+
+func _physics_process(_delta: float) -> void:
+	if transitioning:
+		return
+
+	if _player_is_at_left_door() and _left_pressed() and _can_transition_direction(-1):
+		_begin_horizontal_transition(-1)
+	elif _player_is_at_right_door() and _right_pressed() and _can_transition_direction(1):
+		_begin_horizontal_transition(1)
+	elif _player_is_at_top_door() and _up_pressed() and _can_transition_to(Vector2i(0, -1)):
+		_begin_vertical_transition(-1)
+	elif _player_is_at_bottom_door() and _down_pressed() and _can_transition_to(Vector2i(0, 1)):
+		_begin_vertical_transition(1)
+
+
+func _remove_embedded_scene_helpers() -> void:
+	for room_scene in world.get_children():
+		if not room_scene is Node:
+			continue
+
+		for child_name in [
+			"ScreenMatte",
+			"Hud",
+			"Player",
+			"Camera2D",
+		]:
+			var child := room_scene.get_node_or_null(child_name)
+			if child != null:
+				child.queue_free()
+
+
+func _refresh_available_room_coords() -> void:
+	available_room_coords.clear()
+
+	for child in world.get_children():
+		if not child is Node2D:
+			continue
+
+		var room_node := child as Node2D
+		var room_coords := _room_coords_from_world_position(room_node.position)
+		available_room_coords[room_coords] = room_node
+
+		var expected_position := Vector2(room_coords.x * ROOM_WIDTH, room_coords.y * ROOM_HEIGHT)
+		if room_node.position.distance_to(expected_position) > ROOM_GRID_TOLERANCE:
+			push_warning(
+				room_node.name
+				+ " is not snapped to the dungeon room grid. Expected near "
+				+ str(expected_position)
+				+ " but found "
+				+ str(room_node.position)
+				+ "."
+			)
+
+
+func _room_coords_from_world_position(world_position: Vector2) -> Vector2i:
+	return Vector2i(
+		int(round(world_position.x / ROOM_WIDTH)),
+		int(round(world_position.y / ROOM_HEIGHT))
+	)
+
+
+func _begin_horizontal_transition(direction: int) -> void:
+	_begin_room_transition(Vector2i(direction, 0))
+
+
+func _begin_vertical_transition(direction: int) -> void:
+	_begin_room_transition(Vector2i(0, direction))
+
+
+func _begin_room_transition(direction: Vector2i) -> void:
+	if not _can_transition_to(direction):
+		return
+
+	transitioning = true
+	_run_room_transition(direction)
+
+
+func _run_room_transition(direction: Vector2i) -> void:
+	var entry_position := _get_entry_position(direction)
+
+	_set_player_collision_enabled(false)
+	player.set_controls_enabled(false)
+	player.visible = false
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	await get_tree().create_timer(scroll_pause_duration).timeout
+
+	current_room_x += direction.x
+	current_room_y += direction.y
+	var target_world_position := Vector2(
+		-current_room_x * ROOM_WIDTH,
+		-current_room_y * ROOM_HEIGHT
+	)
+	await _tween_node_property(world, "position", target_world_position, room_slide_duration)
+
+	player.position = entry_position
+	player.visible = true
+
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	player.set_controls_enabled(true)
+	_set_player_collision_enabled(true)
+	transitioning = false
+
+
+func _tween_node_property(node: Node, property: NodePath, value: Variant, duration: float) -> void:
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_LINEAR)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(node, property, value, duration)
+	await tween.finished
+
+
+func _set_player_collision_enabled(is_enabled: bool) -> void:
+	if player_collision != null:
+		player_collision.disabled = not is_enabled
+
+
+func _player_is_at_left_door() -> bool:
+	return player.position.x <= -SIDE_EXIT_TRIGGER_MARGIN and _player_is_in_side_door_y_range()
+
+
+func _player_is_at_right_door() -> bool:
+	return player.position.x >= ROOM_WIDTH + SIDE_EXIT_TRIGGER_MARGIN and _player_is_in_side_door_y_range()
+
+
+func _player_is_at_top_door() -> bool:
+	return player.position.y <= HUD_HEIGHT - VERTICAL_EXIT_TRIGGER_MARGIN and _player_is_in_vertical_door_x_range()
+
+
+func _player_is_at_bottom_door() -> bool:
+	return player.position.y >= HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN and _player_is_in_vertical_door_x_range()
+
+
+func _player_is_in_side_door_y_range() -> bool:
+	return player.position.y >= DOOR_MIN_Y and player.position.y <= DOOR_MAX_Y
+
+
+func _player_is_in_vertical_door_x_range() -> bool:
+	return player.position.x >= VERTICAL_DOOR_MIN_X and player.position.x <= VERTICAL_DOOR_MAX_X
+
+
+func _can_transition_direction(direction: int) -> bool:
+	return _can_transition_to(Vector2i(direction, 0))
+
+
+func _can_transition_to(direction: Vector2i) -> bool:
+	return _has_room_at(Vector2i(current_room_x + direction.x, current_room_y + direction.y))
+
+
+func _has_room_at(room_coords: Vector2i) -> bool:
+	return available_room_coords.has(room_coords)
+
+
+func _get_entry_position(direction: Vector2i) -> Vector2:
+	if direction.x != 0:
+		transition_entry_y = clampf(player.position.y, DOOR_MIN_Y, DOOR_MAX_Y)
+		var entry_x := ROOM_WIDTH - SIDE_ENTRY_OFFSET if direction.x < 0 else SIDE_ENTRY_OFFSET
+		return Vector2(entry_x, transition_entry_y)
+
+	var entry_x := clampf(player.position.x, VERTICAL_DOOR_MIN_X, VERTICAL_DOOR_MAX_X)
+	var entry_y := HUD_HEIGHT + ROOM_HEIGHT - VERTICAL_ENTRY_OFFSET if direction.y < 0 else HUD_HEIGHT + VERTICAL_ENTRY_OFFSET
+	return Vector2(entry_x, entry_y)
+
+
+func _left_pressed() -> bool:
+	return Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+
+
+func _right_pressed() -> bool:
+	return Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
+
+
+func _up_pressed() -> bool:
+	return Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+
+
+func _down_pressed() -> bool:
+	return Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)

@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://cxjfbkc1p0iu0"]
+
+[ext_resource type="Script" uid="uid://1wrpw0s1pikb" path="res://scripts/dungeon_room_transition.gd" id="1_transition"]
+[ext_resource type="Script" uid="uid://bevyudgwhmdun" path="res://scripts/screen_matte.gd" id="2_matte"]
+[ext_resource type="Texture2D" uid="uid://c4r4l1a76ci5j" path="res://assets/placeholders/hud_gameplay_static.png" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/first dungeon/rooms/second_room.tscn" id="4_second"]
+[ext_resource type="PackedScene" path="res://scenes/first dungeon/rooms/first_room.tscn" id="5_first"]
+[ext_resource type="Script" uid="uid://dgbove80vqptm" path="res://scripts/player_controller.gd" id="6_player"]
+[ext_resource type="PackedScene" path="res://scenes/first dungeon/rooms/third_room.tscn" id="7_third"]
+[ext_resource type="PackedScene" path="res://scenes/first dungeon/rooms/fourth_room.tscn" id="8_fourth"]
+[ext_resource type="PackedScene" uid="uid://dw64hb7u82egv" path="res://scenes/first dungeon/rooms/sixth_room.tscn" id="8_igyy2"]
+[ext_resource type="PackedScene" uid="uid://c84rl15mhdp30" path="res://scenes/first dungeon/rooms/fifth_room.tscn" id="9_me48e"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+size = Vector2(10, 12)
+
+[node name="DungeonTest" type="Node2D" unique_id=675210744]
+script = ExtResource("1_transition")
+
+[node name="ScreenMatte" type="Node2D" parent="." unique_id=112087914]
+z_index = -100
+script = ExtResource("2_matte")
+
+[node name="World" type="Node2D" parent="." unique_id=1778544982]
+
+[node name="SecondRoomScene" parent="World" unique_id=1982599773 instance=ExtResource("4_second")]
+position = Vector2(-256, 0)
+
+[node name="FourthRoomScene" parent="World" unique_id=794743670 instance=ExtResource("8_fourth")]
+position = Vector2(0, -176)
+
+[node name="FirstRoomScene" parent="World" unique_id=1890668171 instance=ExtResource("5_first")]
+
+[node name="ThirdRoomScene" parent="World" unique_id=2109024064 instance=ExtResource("7_third")]
+position = Vector2(256, 0)
+
+[node name="FifthRoomScene" parent="World" unique_id=661754046 instance=ExtResource("9_me48e")]
+position = Vector2(0, -352)
+
+[node name="SixthRoomScene" parent="World" unique_id=57402217 instance=ExtResource("8_igyy2")]
+position = Vector2(256, -352)
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=1294290349]
+z_index = 10
+position = Vector2(128, 212)
+script = ExtResource("6_player")
+
+[node name="Sprite" type="Sprite2D" parent="Player" unique_id=911258788]
+texture_filter = 1
+position = Vector2(0, -7)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1588388963]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_player")
+
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=397451271]
+layer = 10
+
+[node name="Hud" type="Sprite2D" parent="HudLayer" unique_id=1189384732]
+z_index = 100
+texture_filter = 1
+texture = ExtResource("3_hud")
+centered = false

@@ -10,6 +10,8 @@ const WALK_FRAMES_PER_SECOND := 8.0
 
 var last_facing := Vector2.DOWN
 var animation_time := 0.0
+var controls_enabled := true
+var scripted_input := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -20,11 +22,29 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var input_vector := _read_cardinal_input()
+	var input_vector := scripted_input
+	if controls_enabled:
+		input_vector = _read_cardinal_input()
+		velocity = input_vector * speed
+		move_and_slide()
+	else:
+		velocity = Vector2.ZERO
 
-	velocity = input_vector * speed
-	move_and_slide()
 	_update_sprite(input_vector, delta)
+
+
+func set_controls_enabled(is_enabled: bool) -> void:
+	controls_enabled = is_enabled
+	if controls_enabled:
+		scripted_input = Vector2.ZERO
+	else:
+		velocity = Vector2.ZERO
+
+
+func set_scripted_walk_direction(direction: Vector2) -> void:
+	scripted_input = direction
+	if direction != Vector2.ZERO:
+		last_facing = direction
 
 
 func _read_cardinal_input() -> Vector2:

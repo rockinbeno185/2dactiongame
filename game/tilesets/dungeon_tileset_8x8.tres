@@ -1,0 +1,320 @@
+[gd_resource type="TileSet" format=3 uid="uid://wdhnjy3axcw0"]
+
+[ext_resource type="Texture2D" uid="uid://q80ps1s06juy" path="res://assets/placeholders/dungeon_tileset.png" id="1_apw8h"]
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_apw8h"]
+tile_data = PackedInt32Array(0, 262144, 8, 65536, 655360, 6, 131072, 655360, 7, 196608, 262144, 9, 1, 327680, 8, 65537, 0, 6, 131073, 0, 6, 196609, 327680, 9, 2, 655360, 15, 65538, 0, 6, 131074, 0, 6, 196610, 655360, 15, 3, 589824, 15, 65539, 589824, 15, 131075, 589824, 15, 196611, 589824, 15)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_txqgr"]
+tile_data = PackedInt32Array(0, 983040, 13, 65536, 983040, 13, 131072, 983040, 13, 196608, 983040, 13)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_o67pw"]
+tile_data = PackedInt32Array(0, 655360, 8, 65536, 655360, 9, 1, 720896, 8, 65537, 720896, 9)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_bnxfj"]
+tile_data = PackedInt32Array(0, 655360, 10, 65536, 655360, 11, 1, 720896, 10, 65537, 720896, 11)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_i50t4"]
+tile_data = PackedInt32Array(0, 524288, 10, 65536, 524288, 11, 1, 589824, 10, 65537, 589824, 11)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_4qpfr"]
+tile_data = PackedInt32Array(0, 655360, 15, 65536, 786432, 7, 131072, 851968, 6, 1, 589824, 15, 65537, 0, 6, 131073, 720896, 7, 2, 589824, 15, 65538, 0, 6, 131074, 655360, 7, 3, 655360, 15, 65539, 851968, 7, 131075, 917504, 6)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_e4dpk"]
+tile_data = PackedInt32Array(0, 917504, 12, 1, 917504, 12, 2, 917504, 12, 3, 917504, 12)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_mpiyt"]
+tile_data = PackedInt32Array(0, 655360, 15, 65536, 0, 6, 131072, 0, 6, 196608, 655360, 15, 1, 65536, 9, 65537, 0, 6, 131073, 0, 6, 196609, 131072, 8, 2, 131072, 9, 65538, 720896, 6, 131074, 720896, 7, 196610, 196608, 8)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_nd7vj"]
+tile_data = PackedInt32Array(0, 983040, 12, 65536, 983040, 12, 131072, 983040, 12, 196608, 983040, 12)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_nepvm"]
+tile_data = PackedInt32Array(0, 983040, 6, 65536, 983040, 7, 131072, 655360, 15, 1, 720896, 6, 65537, 0, 6, 131073, 589824, 15, 2, 655360, 6, 65538, 0, 6, 131074, 589824, 15, 3, 0, 8, 65539, 0, 9, 131075, 655360, 15)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_qkamv"]
+tile_data = PackedInt32Array(0, 917504, 7, 1, 917504, 7, 2, 917504, 7, 3, 917504, 7)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_67kl7"]
+tile_data = PackedInt32Array(0, 655360, 6, 65536, 655360, 7, 1, 720896, 6, 65537, 720896, 7)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_chls2"]
+tile_data = PackedInt32Array(0, 262144, 6, 65536, 262144, 6, 1, 262144, 6, 65537, 262144, 6)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_txqgr"]
+texture = ExtResource("1_apw8h")
+texture_region_size = Vector2i(8, 8)
+use_texture_padding = false
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+8:0/0 = 0
+9:0/0 = 0
+10:0/0 = 0
+11:0/0 = 0
+12:0/0 = 0
+13:0/0 = 0
+14:0/0 = 0
+15:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+11:1/0 = 0
+12:1/0 = 0
+13:1/0 = 0
+14:1/0 = 0
+15:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+10:2/0 = 0
+11:2/0 = 0
+12:2/0 = 0
+13:2/0 = 0
+14:2/0 = 0
+15:2/0 = 0
+0:3/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+3:3/0 = 0
+4:3/0 = 0
+5:3/0 = 0
+6:3/0 = 0
+7:3/0 = 0
+8:3/0 = 0
+9:3/0 = 0
+10:3/0 = 0
+11:3/0 = 0
+12:3/0 = 0
+13:3/0 = 0
+14:3/0 = 0
+15:3/0 = 0
+0:4/0 = 0
+1:4/0 = 0
+2:4/0 = 0
+3:4/0 = 0
+4:4/0 = 0
+5:4/0 = 0
+6:4/0 = 0
+7:4/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+10:4/0 = 0
+11:4/0 = 0
+12:4/0 = 0
+13:4/0 = 0
+14:4/0 = 0
+15:4/0 = 0
+0:5/0 = 0
+1:5/0 = 0
+2:5/0 = 0
+3:5/0 = 0
+4:5/0 = 0
+5:5/0 = 0
+6:5/0 = 0
+7:5/0 = 0
+8:5/0 = 0
+9:5/0 = 0
+10:5/0 = 0
+11:5/0 = 0
+12:5/0 = 0
+13:5/0 = 0
+14:5/0 = 0
+15:5/0 = 0
+0:6/0 = 0
+1:6/0 = 0
+2:6/0 = 0
+3:6/0 = 0
+4:6/0 = 0
+5:6/0 = 0
+6:6/0 = 0
+7:6/0 = 0
+8:6/0 = 0
+9:6/0 = 0
+10:6/0 = 0
+11:6/0 = 0
+12:6/0 = 0
+13:6/0 = 0
+14:6/0 = 0
+15:6/0 = 0
+0:7/0 = 0
+1:7/0 = 0
+2:7/0 = 0
+3:7/0 = 0
+4:7/0 = 0
+5:7/0 = 0
+6:7/0 = 0
+7:7/0 = 0
+8:7/0 = 0
+9:7/0 = 0
+10:7/0 = 0
+11:7/0 = 0
+12:7/0 = 0
+13:7/0 = 0
+14:7/0 = 0
+15:7/0 = 0
+0:8/0 = 0
+1:8/0 = 0
+2:8/0 = 0
+3:8/0 = 0
+4:8/0 = 0
+5:8/0 = 0
+6:8/0 = 0
+7:8/0 = 0
+8:8/0 = 0
+9:8/0 = 0
+10:8/0 = 0
+11:8/0 = 0
+12:8/0 = 0
+13:8/0 = 0
+14:8/0 = 0
+15:8/0 = 0
+0:9/0 = 0
+1:9/0 = 0
+2:9/0 = 0
+3:9/0 = 0
+4:9/0 = 0
+5:9/0 = 0
+6:9/0 = 0
+7:9/0 = 0
+8:9/0 = 0
+9:9/0 = 0
+10:9/0 = 0
+11:9/0 = 0
+12:9/0 = 0
+13:9/0 = 0
+14:9/0 = 0
+15:9/0 = 0
+0:10/0 = 0
+1:10/0 = 0
+2:10/0 = 0
+3:10/0 = 0
+4:10/0 = 0
+5:10/0 = 0
+6:10/0 = 0
+7:10/0 = 0
+8:10/0 = 0
+9:10/0 = 0
+10:10/0 = 0
+11:10/0 = 0
+12:10/0 = 0
+13:10/0 = 0
+14:10/0 = 0
+15:10/0 = 0
+0:11/0 = 0
+1:11/0 = 0
+2:11/0 = 0
+3:11/0 = 0
+4:11/0 = 0
+5:11/0 = 0
+6:11/0 = 0
+7:11/0 = 0
+8:11/0 = 0
+9:11/0 = 0
+10:11/0 = 0
+11:11/0 = 0
+12:11/0 = 0
+13:11/0 = 0
+14:11/0 = 0
+15:11/0 = 0
+0:12/0 = 0
+1:12/0 = 0
+2:12/0 = 0
+3:12/0 = 0
+4:12/0 = 0
+5:12/0 = 0
+6:12/0 = 0
+7:12/0 = 0
+8:12/0 = 0
+9:12/0 = 0
+10:12/0 = 0
+11:12/0 = 0
+12:12/0 = 0
+13:12/0 = 0
+14:12/0 = 0
+15:12/0 = 0
+0:13/0 = 0
+1:13/0 = 0
+2:13/0 = 0
+3:13/0 = 0
+4:13/0 = 0
+5:13/0 = 0
+6:13/0 = 0
+7:13/0 = 0
+8:13/0 = 0
+9:13/0 = 0
+10:13/0 = 0
+11:13/0 = 0
+12:13/0 = 0
+13:13/0 = 0
+14:13/0 = 0
+15:13/0 = 0
+0:14/0 = 0
+1:14/0 = 0
+2:14/0 = 0
+3:14/0 = 0
+4:14/0 = 0
+5:14/0 = 0
+6:14/0 = 0
+7:14/0 = 0
+8:14/0 = 0
+9:14/0 = 0
+10:14/0 = 0
+11:14/0 = 0
+12:14/0 = 0
+13:14/0 = 0
+14:14/0 = 0
+15:14/0 = 0
+0:15/0 = 0
+1:15/0 = 0
+2:15/0 = 0
+3:15/0 = 0
+4:15/0 = 0
+5:15/0 = 0
+6:15/0 = 0
+7:15/0 = 0
+8:15/0 = 0
+9:15/0 = 0
+10:15/0 = 0
+11:15/0 = 0
+12:15/0 = 0
+13:15/0 = 0
+14:15/0 = 0
+15:15/0 = 0
+
+[resource]
+tile_size = Vector2i(8, 8)
+sources/0 = SubResource("TileSetAtlasSource_txqgr")
+pattern_0 = SubResource("TileMapPattern_apw8h")
+pattern_1 = SubResource("TileMapPattern_txqgr")
+pattern_2 = SubResource("TileMapPattern_4qpfr")
+pattern_3 = SubResource("TileMapPattern_e4dpk")
+pattern_4 = SubResource("TileMapPattern_mpiyt")
+pattern_5 = SubResource("TileMapPattern_nd7vj")
+pattern_6 = SubResource("TileMapPattern_nepvm")
+pattern_7 = SubResource("TileMapPattern_qkamv")
+pattern_8 = SubResource("TileMapPattern_67kl7")
+pattern_9 = SubResource("TileMapPattern_chls2")
+pattern_10 = SubResource("TileMapPattern_o67pw")
+pattern_11 = SubResource("TileMapPattern_bnxfj")
+pattern_12 = SubResource("TileMapPattern_i50t4")

@@ -48,10 +48,17 @@ The current local first-room prototype expects placeholder images under `game/as
 
 The local workspace currently contains a first-room walking prototype:
 
-- Native `256 x 176` temporary room art from the provided reference.
-- A generated placeholder tile atlas.
+- Painted `32 x 22` first-room TileMap layers built from the local `8 x 8` placeholder dungeon tileset.
+- A separate editable TileMap work scene with a semi-transparent room reference guide and ground/overhead paint layers.
+- A copyable default-room editing scene that starts from the current first-room layout.
+- Second-room, third-room, and fourth-room editable/playable scene pairs copied from the updated default room.
+- A connected transition test scene that places the second room to the left of the first room, the third room to the right, the fourth room to the north, and the fifth room north of the fourth.
+- Native Godot TileMap patterns can be used for reusable room chunks such as doors, with separate ground and overhead patterns.
 - A static `256 x 64` placeholder HUD strip.
+- The live HUD is kept in a `CanvasLayer` named `HudLayer`, separate from the `World` room layout.
 - A sprite-based placeholder hero using arrow keys or WASD.
 - Four-direction movement for the current first-room feel test.
-- Basic collision for the room frame and visible block/statue tiles.
-- No enemies, combat, items, or room transitions yet.
+- TileMap-driven collision from the ground layer: floor/passage atlas tiles are walkable, while walls, statues, and borders block movement.
+- Overhead door-top tiles draw above the player without adding collision.
+- Doorway transitions are discovered from playable room instances placed under `World`, so grid-snapped room placement controls which exits connect.
+- No enemies, combat, or items yet.
