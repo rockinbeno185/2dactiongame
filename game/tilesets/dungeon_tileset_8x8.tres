@@ -17,12 +17,6 @@ tile_data = PackedInt32Array(0, 655360, 10, 65536, 655360, 11, 1, 720896, 10, 65
 [sub_resource type="TileMapPattern" id="TileMapPattern_i50t4"]
 tile_data = PackedInt32Array(0, 524288, 10, 65536, 524288, 11, 1, 589824, 10, 65537, 589824, 11)
 
-[sub_resource type="TileMapPattern" id="TileMapPattern_jkyjo"]
-tile_data = PackedInt32Array(0, 655360, 15, 1, 655360, 15, 2, 655360, 15, 3, 655360, 15)
-
-[sub_resource type="TileMapPattern" id="TileMapPattern_bo447"]
-tile_data = PackedInt32Array(0, 589824, 15, 65536, 393216, 8, 131072, 589824, 15, 1, 589824, 15, 65537, 393216, 9, 131073, 589824, 15)
-
 [sub_resource type="TileMapPattern" id="TileMapPattern_4qpfr"]
 tile_data = PackedInt32Array(0, 655360, 15, 65536, 786432, 7, 131072, 851968, 6, 1, 589824, 15, 65537, 0, 6, 131073, 720896, 7, 2, 589824, 15, 65538, 0, 6, 131074, 655360, 7, 3, 655360, 15, 65539, 851968, 7, 131075, 917504, 6)
 
@@ -324,5 +318,3 @@ pattern_9 = SubResource("TileMapPattern_chls2")
 pattern_10 = SubResource("TileMapPattern_o67pw")
 pattern_11 = SubResource("TileMapPattern_bnxfj")
 pattern_12 = SubResource("TileMapPattern_i50t4")
-pattern_13 = SubResource("TileMapPattern_jkyjo")
-pattern_14 = SubResource("TileMapPattern_bo447")
