@@ -28,21 +28,22 @@ script = ExtResource("2_matte")
 [node name="World" type="Node2D" parent="." unique_id=1778544982]
 
 [node name="Room1Scene" parent="World" unique_id=1890668171 instance=ExtResource("5_first")]
+position = Vector2(0, 64)
 
 [node name="Room2Scene" parent="World" unique_id=1982599773 instance=ExtResource("4_second")]
-position = Vector2(-256, 0)
+position = Vector2(-256, 64)
 
 [node name="Room3Scene" parent="World" unique_id=2109024064 instance=ExtResource("7_third")]
-position = Vector2(256, 0)
+position = Vector2(256, 64)
 
 [node name="Room4Scene" parent="World" unique_id=794743670 instance=ExtResource("8_fourth")]
-position = Vector2(0, -176)
+position = Vector2(0, -112)
 
 [node name="Room5Scene" parent="World" unique_id=661754046 instance=ExtResource("9_me48e")]
-position = Vector2(0, -352)
+position = Vector2(0, -288)
 
 [node name="Room6Scene" parent="World" unique_id=57402217 instance=ExtResource("8_igyy2")]
-position = Vector2(256, -352)
+position = Vector2(256, -288)
 
 [node name="Room7Scene" parent="World" unique_id=1646315741 instance=ExtResource("10_seventh")]
 position = Vector2(-256, -288)

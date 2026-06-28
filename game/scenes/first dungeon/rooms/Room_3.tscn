@@ -6,7 +6,6 @@
 [node name="Room3" type="Node2D" unique_id=57402217]
 
 [node name="Room" type="Node2D" parent="." unique_id=1127517488]
-position = Vector2(0, 64)
 
 [node name="Tiles" type="TileMapLayer" parent="Room" unique_id=1662517868]
 texture_filter = 1

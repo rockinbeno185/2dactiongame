@@ -3,6 +3,7 @@ extends Node2D
 const ROOM_WIDTH := 256.0
 const ROOM_HEIGHT := 176.0
 const HUD_HEIGHT := 64.0
+const ROOM_GRID_ORIGIN := Vector2(0.0, HUD_HEIGHT)
 const DOOR_CENTER_Y := HUD_HEIGHT + 88.0
 const DOOR_MIN_Y := HUD_HEIGHT + 64.0
 const DOOR_MAX_Y := HUD_HEIGHT + 120.0
@@ -78,10 +79,15 @@ func _refresh_available_room_coords() -> void:
 			continue
 
 		var room_node := child as Node2D
+		_warn_if_room_has_offset_layer(room_node)
+
 		var room_coords := _room_coords_from_world_position(room_node.position)
 		available_room_coords[room_coords] = room_node
 
-		var expected_position := Vector2(room_coords.x * ROOM_WIDTH, room_coords.y * ROOM_HEIGHT)
+		var expected_position := Vector2(
+			room_coords.x * ROOM_WIDTH,
+			room_coords.y * ROOM_HEIGHT
+		) + ROOM_GRID_ORIGIN
 		if room_node.position.distance_to(expected_position) > ROOM_GRID_TOLERANCE:
 			push_warning(
 				room_node.name
@@ -93,10 +99,26 @@ func _refresh_available_room_coords() -> void:
 			)
 
 
+func _warn_if_room_has_offset_layer(room_node: Node2D) -> void:
+	var room_layer := room_node.get_node_or_null("Room") as Node2D
+	if room_layer == null:
+		push_warning(room_node.name + " is missing its inner Room node.")
+		return
+
+	if room_layer.position.distance_to(Vector2.ZERO) > ROOM_GRID_TOLERANCE:
+		push_warning(
+			room_node.name
+			+ " has an offset inner Room node. Expected Vector2(0, 0) but found "
+			+ str(room_layer.position)
+			+ "."
+		)
+
+
 func _room_coords_from_world_position(world_position: Vector2) -> Vector2i:
+	var grid_position := world_position - ROOM_GRID_ORIGIN
 	return Vector2i(
-		int(round(world_position.x / ROOM_WIDTH)),
-		int(round(world_position.y / ROOM_HEIGHT))
+		int(round(grid_position.x / ROOM_WIDTH)),
+		int(round(grid_position.y / ROOM_HEIGHT))
 	)
 
 
