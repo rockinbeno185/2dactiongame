@@ -3,19 +3,26 @@ extends Node2D
 const ROOM_ENEMY_GROUP := "room_enemy"
 const KEESE_TEXTURE := preload("res://assets/placeholders/keese_placeholder.png")
 const APPEAR_TEXTURE := preload("res://assets/placeholders/enemy_appear_placeholder.png")
+const DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
 const FRAME_SIZE := Vector2i(16, 16)
 const FRAME_STEP_X := 17
+const DEATH_FRAME_SIZE := Vector2i(16, 16)
+const DEATH_FRAME_STEP_X := 16
 const REST_FRAME := 1
 const APPEAR_FRAME_COUNT := 3
+const DEATH_FRAME_COUNT := 4
 
 enum EnemyState {
 	HIDDEN,
 	APPEARING,
 	RESTING,
 	FLYING,
+	DYING,
+	DEAD,
 }
 
 @export var appear_frame_duration := 0.08
+@export var death_frame_duration := 0.05
 @export var rest_duration_range := Vector2(0.5, 1.5)
 @export var flight_duration_range := Vector2(5.4, 7.4)
 @export var turn_interval_range := Vector2(0.28, 0.46)
@@ -42,6 +49,7 @@ var current_flight_speed := 0.0
 var state_time_remaining := 0.0
 var turn_time_remaining := 0.0
 var appear_time := 0.0
+var death_time := 0.0
 var flight_time := 0.0
 var flap_time := 0.0
 
@@ -83,6 +91,34 @@ func _process(delta: float) -> void:
 			_update_resting(delta)
 		EnemyState.FLYING:
 			_update_flying(delta)
+		EnemyState.DYING:
+			_update_dying(delta)
+
+
+func can_be_hit_by_player_attack() -> bool:
+	return (
+		visible
+		and (
+			state == EnemyState.APPEARING
+			or state == EnemyState.RESTING
+			or state == EnemyState.FLYING
+		)
+	)
+
+
+func get_player_attack_hurt_rect() -> Rect2:
+	return Rect2(global_position - Vector2(8.0, 8.0), Vector2(16.0, 16.0))
+
+
+func receive_player_attack(_attacker: Node) -> void:
+	if not can_be_hit_by_player_attack():
+		return
+
+	_enter_dying()
+
+
+func is_defeated() -> bool:
+	return state == EnemyState.DEAD
 
 
 func _enter_appearing() -> void:
@@ -154,6 +190,31 @@ func _update_flying(delta: float) -> void:
 		_enter_resting()
 
 
+func _enter_dying() -> void:
+	state = EnemyState.DYING
+	velocity = Vector2.ZERO
+	current_flight_speed = 0.0
+	death_time = 0.0
+	_set_death_sprite_frame(0)
+
+
+func _update_dying(delta: float) -> void:
+	death_time += delta
+	var frame := mini(int(death_time / death_frame_duration), DEATH_FRAME_COUNT - 1)
+	_set_death_sprite_frame(frame)
+
+	if death_time >= death_frame_duration * DEATH_FRAME_COUNT:
+		_enter_dead()
+
+
+func _enter_dead() -> void:
+	state = EnemyState.DEAD
+	velocity = Vector2.ZERO
+	current_flight_speed = 0.0
+	visible = false
+	set_process(false)
+
+
 func _pick_next_flight_direction() -> void:
 	if rng.randf() < random_redirect_chance:
 		flight_direction = Vector2.RIGHT.rotated(rng.randf_range(0.0, TAU)).normalized()
@@ -202,4 +263,14 @@ func _set_sprite_frame(texture: Texture2D, frame_index: int) -> void:
 	sprite.region_rect = Rect2(
 		Vector2(frame_index * FRAME_STEP_X, 0),
 		FRAME_SIZE
+	)
+
+
+func _set_death_sprite_frame(frame_index: int) -> void:
+	if sprite.texture != DEATH_TEXTURE:
+		sprite.texture = DEATH_TEXTURE
+
+	sprite.region_rect = Rect2(
+		Vector2(frame_index * DEATH_FRAME_STEP_X, 0),
+		DEATH_FRAME_SIZE
 	)

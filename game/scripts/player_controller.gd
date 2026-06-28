@@ -1,10 +1,39 @@
 extends CharacterBody2D
 
 @export var speed: float = 72.0
+@export var attack_frame_duration: float = 0.06
 
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
-const FRAME_SIZE := Vector2i(16, 16)
+const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
+const ROOM_ENEMY_GROUP := "room_enemy"
+const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
+const WALK_SPRITE_POSITION := Vector2(0.0, -7.0)
+const ATTACK_HITBOX_UP := Rect2(Vector2(-10.0, -34.0), Vector2(20.0, 24.0))
+const ATTACK_HITBOX_DOWN := Rect2(Vector2(-10.0, -2.0), Vector2(20.0, 24.0))
+const ATTACK_HITBOX_RIGHT := Rect2(Vector2(4.0, -17.0), Vector2(26.0, 20.0))
+const ATTACK_KEYS := [
+	KEY_SPACE,
+	KEY_J,
+]
+const ATTACK_DOWN_RECTS := [
+	Rect2(1.0, 2.0, 16.0, 15.0),
+	Rect2(18.0, 2.0, 16.0, 27.0),
+	Rect2(35.0, 2.0, 15.0, 23.0),
+	Rect2(53.0, 2.0, 13.0, 19.0),
+]
+const ATTACK_RIGHT_RECTS := [
+	Rect2(1.0, 33.0, 15.0, 15.0),
+	Rect2(18.0, 33.0, 27.0, 15.0),
+	Rect2(46.0, 33.0, 23.0, 15.0),
+	Rect2(70.0, 32.0, 19.0, 16.0),
+]
+const ATTACK_UP_RECTS := [
+	Rect2(1.0, 64.0, 16.0, 16.0),
+	Rect2(18.0, 52.0, 16.0, 28.0),
+	Rect2(37.0, 53.0, 12.0, 27.0),
+	Rect2(54.0, 61.0, 12.0, 19.0),
+]
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -12,25 +41,40 @@ var last_facing := Vector2.DOWN
 var animation_time := 0.0
 var controls_enabled := true
 var scripted_input := Vector2.ZERO
+var is_attacking := false
+var attack_time := 0.0
+var attack_frame_index := 0
+var attack_facing := Vector2.DOWN
+var attack_was_pressed := false
+var attack_hit_targets := []
 
 
 func _ready() -> void:
 	sprite.texture = HERO_ATLAS
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
-	_update_sprite(Vector2.ZERO, 0.0)
+	_update_walk_sprite(Vector2.ZERO, 0.0)
 
 
 func _physics_process(delta: float) -> void:
-	var input_vector := scripted_input
-	if controls_enabled:
-		input_vector = _read_cardinal_input()
-		velocity = input_vector * speed
-		move_and_slide()
+	var attack_pressed := is_attack_button_pressed()
+
+	if is_attacking:
+		velocity = Vector2.ZERO
+		_update_attack(delta)
+	elif controls_enabled:
+		if attack_pressed and not attack_was_pressed and try_attack():
+			velocity = Vector2.ZERO
+		else:
+			var input_vector := _read_cardinal_input()
+			velocity = input_vector * speed
+			move_and_slide()
+			_update_walk_sprite(input_vector, delta)
 	else:
 		velocity = Vector2.ZERO
+		_update_walk_sprite(scripted_input, delta)
 
-	_update_sprite(input_vector, delta)
+	attack_was_pressed = attack_pressed
 
 
 func set_controls_enabled(is_enabled: bool) -> void:
@@ -39,12 +83,33 @@ func set_controls_enabled(is_enabled: bool) -> void:
 		scripted_input = Vector2.ZERO
 	else:
 		velocity = Vector2.ZERO
+		_cancel_attack()
 
 
 func set_scripted_walk_direction(direction: Vector2) -> void:
 	scripted_input = direction
 	if direction != Vector2.ZERO:
 		last_facing = direction
+
+
+func try_attack() -> bool:
+	if not controls_enabled or is_attacking:
+		return false
+
+	_start_attack()
+	return true
+
+
+func is_attack_locked() -> bool:
+	return is_attacking
+
+
+func is_attack_button_pressed() -> bool:
+	for key in ATTACK_KEYS:
+		if Input.is_key_pressed(key):
+			return true
+
+	return false
 
 
 func _read_cardinal_input() -> Vector2:
@@ -57,7 +122,7 @@ func _read_cardinal_input() -> Vector2:
 	return Vector2(horizontal, vertical)
 
 
-func _update_sprite(input_vector: Vector2, delta: float) -> void:
+func _update_walk_sprite(input_vector: Vector2, delta: float) -> void:
 	var is_moving := input_vector != Vector2.ZERO
 
 	if is_moving:
@@ -71,6 +136,8 @@ func _update_sprite(input_vector: Vector2, delta: float) -> void:
 		frame_offset = int(animation_time * WALK_FRAMES_PER_SECOND) % 2
 
 	var base_frame := 0
+	sprite.texture = HERO_ATLAS
+	sprite.position = WALK_SPRITE_POSITION
 	sprite.flip_h = false
 
 	if last_facing.y < 0.0:
@@ -80,6 +147,117 @@ func _update_sprite(input_vector: Vector2, delta: float) -> void:
 		sprite.flip_h = last_facing.x < 0.0
 
 	sprite.region_rect = Rect2(
-		Vector2((base_frame + frame_offset) * FRAME_SIZE.x, 0),
-		FRAME_SIZE
+		Vector2((base_frame + frame_offset) * WALK_FRAME_SIZE.x, 0),
+		WALK_FRAME_SIZE
 	)
+
+
+func _start_attack() -> void:
+	velocity = Vector2.ZERO
+	is_attacking = true
+	attack_time = 0.0
+	attack_frame_index = 0
+	attack_facing = last_facing
+	attack_hit_targets.clear()
+	animation_time = 0.0
+	_update_attack_sprite()
+	_apply_attack_hits()
+
+
+func _update_attack(delta: float) -> void:
+	attack_time += delta
+
+	var attack_frames := _get_attack_frame_rects()
+	var attack_duration := attack_frame_duration * float(attack_frames.size())
+	if attack_time >= attack_duration:
+		_finish_attack()
+		return
+
+	attack_frame_index = mini(int(attack_time / attack_frame_duration), attack_frames.size() - 1)
+	_update_attack_sprite()
+	_apply_attack_hits()
+
+
+func _finish_attack() -> void:
+	is_attacking = false
+	attack_time = 0.0
+	attack_frame_index = 0
+	_update_walk_sprite(Vector2.ZERO, 0.0)
+
+
+func _cancel_attack() -> void:
+	if not is_attacking:
+		return
+
+	_finish_attack()
+
+
+func _get_attack_frame_rects() -> Array:
+	if attack_facing.y < 0.0:
+		return ATTACK_UP_RECTS
+	if attack_facing.x != 0.0:
+		return ATTACK_RIGHT_RECTS
+
+	return ATTACK_DOWN_RECTS
+
+
+func _get_attack_hit_rect() -> Rect2:
+	var local_hitbox := ATTACK_HITBOX_DOWN
+	if attack_facing.y < 0.0:
+		local_hitbox = ATTACK_HITBOX_UP
+	elif attack_facing.x > 0.0:
+		local_hitbox = ATTACK_HITBOX_RIGHT
+	elif attack_facing.x < 0.0:
+		local_hitbox = Rect2(
+			Vector2(-ATTACK_HITBOX_RIGHT.position.x - ATTACK_HITBOX_RIGHT.size.x, ATTACK_HITBOX_RIGHT.position.y),
+			ATTACK_HITBOX_RIGHT.size
+		)
+
+	return Rect2(global_position + local_hitbox.position, local_hitbox.size)
+
+
+func _apply_attack_hits() -> void:
+	var attack_rect := _get_attack_hit_rect()
+	for enemy in get_tree().get_nodes_in_group(ROOM_ENEMY_GROUP):
+		if attack_hit_targets.has(enemy):
+			continue
+		if not enemy.has_method("can_be_hit_by_player_attack"):
+			continue
+		if not enemy.has_method("get_player_attack_hurt_rect"):
+			continue
+		if not enemy.has_method("receive_player_attack"):
+			continue
+		if not bool(enemy.call("can_be_hit_by_player_attack")):
+			continue
+
+		var enemy_rect = enemy.call("get_player_attack_hurt_rect")
+		if attack_rect.intersects(enemy_rect, true):
+			attack_hit_targets.append(enemy)
+			enemy.call("receive_player_attack", self)
+
+
+func _update_attack_sprite() -> void:
+	var attack_frames := _get_attack_frame_rects()
+	var frame_rect := attack_frames[attack_frame_index] as Rect2
+	var flip_for_left := attack_facing.x < 0.0
+
+	sprite.texture = ATTACK_ATLAS
+	sprite.region_rect = frame_rect
+	sprite.flip_h = flip_for_left
+	sprite.position = WALK_SPRITE_POSITION + _get_attack_frame_offset(frame_rect, flip_for_left)
+
+
+func _get_attack_frame_offset(frame_rect: Rect2, flip_for_left: bool) -> Vector2:
+	var offset := Vector2.ZERO
+
+	if attack_facing.y < 0.0:
+		offset.y = 8.0 - frame_rect.size.y * 0.5
+	elif attack_facing.y > 0.0:
+		offset.y = frame_rect.size.y * 0.5 - 8.0
+	else:
+		offset.x = frame_rect.size.x * 0.5 - 8.0
+		offset.y = frame_rect.size.y * 0.5 - 8.0
+		if flip_for_left:
+			offset.x *= -1.0
+
+	return offset

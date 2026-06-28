@@ -1,6 +1,6 @@
 # Enemy Milestone
 
-Goal: add the first simple enemy behavior without adding damage, player attacks, or combat rules yet.
+Goal: add the first simple enemy behavior and a one-hit sword death reaction without adding player health or enemy contact damage yet.
 
 Current enemy:
 
@@ -13,8 +13,10 @@ Current enemy:
 - It periodically changes direction in longer, sharp zigzag arcs using the two Keese frames as a flap animation.
 - It moves by directly changing its own position, so it ignores TileMap collision and can pass through dungeon blocks and obstacles.
 - Its default flight area is the inset floor rectangle, roughly `x=32..224` and `y=32..152` in room-local coordinates, so it does not wander onto the surrounding wall art.
+- It exposes a simple `16x16` hurt rectangle for player sword attacks.
+- One sword hit makes it stop, play the four-frame non-boss enemy death animation, and disappear.
 - It returns to its placed spawn point and plays the appear sequence again whenever the player leaves and later re-enters the room.
-- It has no damage, hitbox, health, targeting, or player combat behavior yet.
+- It still has no contact damage, health beyond the one-hit rule, targeting, or player hurt behavior yet.
 
 Room placement workflow:
 
@@ -23,4 +25,4 @@ Room placement workflow:
 3. Place the Keese at the fixed spawn point you want.
 4. Run `res://scenes/dungeon_test.tscn`; the Keese should stay hidden during room scrolling and appear after scrolling completes.
 
-The placeholder Keese and poof sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.
+The placeholder Keese, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.

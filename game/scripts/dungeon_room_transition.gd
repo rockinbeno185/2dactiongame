@@ -66,6 +66,9 @@ func _physics_process(_delta: float) -> void:
 	if transitioning:
 		return
 
+	if _player_is_attack_locked() or _player_attack_button_pressed():
+		return
+
 	if _player_is_at_left_door() and _left_pressed() and _can_transition_direction(-1):
 		_begin_horizontal_transition(-1)
 	elif _player_is_at_right_door() and _right_pressed() and _can_transition_direction(1):
@@ -332,6 +335,14 @@ func _can_transition_to(direction: Vector2i) -> bool:
 
 func _has_room_at(room_coords: Vector2i) -> bool:
 	return available_room_coords.has(room_coords)
+
+
+func _player_is_attack_locked() -> bool:
+	return player.has_method("is_attack_locked") and player.is_attack_locked()
+
+
+func _player_attack_button_pressed() -> bool:
+	return player.has_method("is_attack_button_pressed") and player.is_attack_button_pressed()
 
 
 func _get_entry_position(direction: Vector2i) -> Vector2:
