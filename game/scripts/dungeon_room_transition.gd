@@ -16,15 +16,25 @@ const VERTICAL_EXIT_TRIGGER_MARGIN := 6.0
 const VERTICAL_ENTRY_OFFSET := 8.0
 const START_ROOM := Vector2i(0, 0)
 const ROOM_GRID_TOLERANCE := 0.5
+const DUNGEON_ENTRY_START := Vector2(128.0, HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN)
+const DUNGEON_ENTRY_END := Vector2(128.0, 212.0)
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
+@export var hud_path: NodePath = NodePath("HudLayer/Hud")
+@export var intro_wipe_path: NodePath = NodePath("IntroWipe")
+@export var play_start_intro := true
+@export var intro_black_hold_duration := 5.0
+@export var intro_wipe_duration := 1.0
+@export var intro_entry_walk_duration := 0.48
 @export var doorway_walk_duration := 0.28
-@export var room_slide_duration := 2.5
+@export var room_slide_duration := 2.0
 @export var scroll_pause_duration := 0.08
 
 @onready var world: Node2D = get_node(world_path)
 @onready var player = get_node(player_path)
+@onready var hud: CanvasItem = get_node_or_null(hud_path) as CanvasItem
+@onready var intro_wipe: Node2D = get_node_or_null(intro_wipe_path) as Node2D
 @onready var player_collision: CollisionShape2D = player.get_node_or_null("CollisionShape2D")
 
 var current_room_x := START_ROOM.x
@@ -38,7 +48,15 @@ func _ready() -> void:
 	_remove_embedded_scene_helpers()
 	_refresh_available_room_coords()
 	world.position = Vector2.ZERO
-	player.position = Vector2(128, 212)
+	player.position = DUNGEON_ENTRY_END
+
+	if play_start_intro:
+		_begin_start_intro()
+	else:
+		_set_intro_wipe_visible(false)
+		player.visible = true
+		player.set_controls_enabled(true)
+		_set_player_collision_enabled(true)
 
 
 func _physics_process(_delta: float) -> void:
@@ -138,6 +156,42 @@ func _begin_room_transition(direction: Vector2i) -> void:
 	_run_room_transition(direction)
 
 
+func _begin_start_intro() -> void:
+	transitioning = true
+	player.position = DUNGEON_ENTRY_START
+	player.visible = false
+	player.set_controls_enabled(false)
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	_set_player_collision_enabled(false)
+	_set_hud_visible(false)
+	_set_intro_wipe_visible(true)
+	_set_intro_cover_hud(true)
+	_set_intro_reveal_width(0.0)
+	_run_start_intro()
+
+
+func _run_start_intro() -> void:
+	await get_tree().process_frame
+	await get_tree().create_timer(intro_black_hold_duration).timeout
+
+	_set_intro_cover_hud(false)
+	_set_hud_visible(true)
+	await get_tree().process_frame
+
+	if intro_wipe != null:
+		await _tween_node_property(intro_wipe, "reveal_width", ROOM_WIDTH, intro_wipe_duration)
+	_set_intro_wipe_visible(false)
+
+	player.visible = true
+	player.set_scripted_walk_direction(Vector2.UP)
+	await _tween_node_property(player, "position", DUNGEON_ENTRY_END, intro_entry_walk_duration)
+
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	player.set_controls_enabled(true)
+	_set_player_collision_enabled(true)
+	transitioning = false
+
+
 func _run_room_transition(direction: Vector2i) -> void:
 	var entry_position := _get_entry_position(direction)
 
@@ -175,6 +229,26 @@ func _tween_node_property(node: Node, property: NodePath, value: Variant, durati
 func _set_player_collision_enabled(is_enabled: bool) -> void:
 	if player_collision != null:
 		player_collision.disabled = not is_enabled
+
+
+func _set_hud_visible(is_visible: bool) -> void:
+	if hud != null:
+		hud.visible = is_visible
+
+
+func _set_intro_wipe_visible(is_visible: bool) -> void:
+	if intro_wipe != null:
+		intro_wipe.visible = is_visible
+
+
+func _set_intro_reveal_width(width: float) -> void:
+	if intro_wipe != null:
+		intro_wipe.set("reveal_width", width)
+
+
+func _set_intro_cover_hud(should_cover_hud: bool) -> void:
+	if intro_wipe != null:
+		intro_wipe.set("cover_hud", should_cover_hud)
 
 
 func _player_is_at_left_door() -> bool:

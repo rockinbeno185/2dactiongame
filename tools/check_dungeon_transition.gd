@@ -24,6 +24,7 @@ func _initialize() -> void:
 		return
 
 	var root := scene.instantiate()
+	root.set("play_start_intro", false)
 	root.set("doorway_walk_duration", 0.01)
 	root.set("room_slide_duration", 0.01)
 	root.set("scroll_pause_duration", 0.01)

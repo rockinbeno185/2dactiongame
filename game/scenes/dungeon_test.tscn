@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" uid="uid://bhpthmmea1vn2" path="res://scenes/first dungeon/rooms/room_8.tscn" id="11_eighth"]
 [ext_resource type="PackedScene" uid="uid://bhjb8h6uanfwj" path="res://scenes/first dungeon/rooms/Room_9.tscn" id="12_ninth"]
 [ext_resource type="PackedScene" uid="uid://cbu0jmj66gy7n" path="res://scenes/first dungeon/rooms/Room_10.tscn" id="13_tenth"]
+[ext_resource type="Script" path="res://scripts/dungeon_intro_wipe.gd" id="14_intro_wipe"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(10, 12)
@@ -24,6 +25,11 @@ script = ExtResource("1_transition")
 [node name="ScreenMatte" type="Node2D" parent="." unique_id=112087914]
 z_index = -100
 script = ExtResource("2_matte")
+
+[node name="IntroWipe" type="Node2D" parent="." unique_id=1691679367]
+visible = false
+z_index = 90
+script = ExtResource("14_intro_wipe")
 
 [node name="World" type="Node2D" parent="." unique_id=1778544982]
 
