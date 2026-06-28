@@ -18,6 +18,7 @@ const START_ROOM := Vector2i(0, 0)
 const ROOM_GRID_TOLERANCE := 0.5
 const DUNGEON_ENTRY_START := Vector2(128.0, HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN)
 const DUNGEON_ENTRY_END := Vector2(128.0, 212.0)
+const ROOM_ENEMY_GROUP := "room_enemy"
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
@@ -47,6 +48,7 @@ var available_room_coords := {}
 func _ready() -> void:
 	_remove_embedded_scene_helpers()
 	_refresh_available_room_coords()
+	_hide_all_room_enemies()
 	world.position = Vector2.ZERO
 	player.position = DUNGEON_ENTRY_END
 
@@ -57,6 +59,7 @@ func _ready() -> void:
 		player.visible = true
 		player.set_controls_enabled(true)
 		_set_player_collision_enabled(true)
+		_reveal_current_room_enemies()
 
 
 func _physics_process(_delta: float) -> void:
@@ -153,6 +156,7 @@ func _begin_room_transition(direction: Vector2i) -> void:
 		return
 
 	transitioning = true
+	_hide_all_room_enemies()
 	_run_room_transition(direction)
 
 
@@ -190,6 +194,7 @@ func _run_start_intro() -> void:
 	player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
+	_reveal_current_room_enemies()
 
 
 func _run_room_transition(direction: Vector2i) -> void:
@@ -216,6 +221,7 @@ func _run_room_transition(direction: Vector2i) -> void:
 	player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
+	_reveal_current_room_enemies()
 
 
 func _tween_node_property(node: Node, property: NodePath, value: Variant, duration: float) -> void:
@@ -249,6 +255,47 @@ func _set_intro_reveal_width(width: float) -> void:
 func _set_intro_cover_hud(should_cover_hud: bool) -> void:
 	if intro_wipe != null:
 		intro_wipe.set("cover_hud", should_cover_hud)
+
+
+func _hide_all_room_enemies() -> void:
+	for enemy in get_tree().get_nodes_in_group(ROOM_ENEMY_GROUP):
+		if enemy.has_method("sleep"):
+			enemy.sleep()
+		elif enemy is CanvasItem:
+			(enemy as CanvasItem).visible = false
+
+
+func _reveal_current_room_enemies() -> void:
+	var current_room := _get_current_room_node()
+	if current_room == null:
+		return
+
+	for enemy in get_tree().get_nodes_in_group(ROOM_ENEMY_GROUP):
+		if not _node_is_descendant_of(enemy, current_room):
+			continue
+
+		if enemy.has_method("appear"):
+			enemy.appear()
+		elif enemy is CanvasItem:
+			(enemy as CanvasItem).visible = true
+
+
+func _get_current_room_node() -> Node:
+	var current_room_coords := Vector2i(current_room_x, current_room_y)
+	if not available_room_coords.has(current_room_coords):
+		return null
+
+	return available_room_coords[current_room_coords] as Node
+
+
+func _node_is_descendant_of(node: Node, possible_parent: Node) -> bool:
+	var current := node.get_parent()
+	while current != null:
+		if current == possible_parent:
+			return true
+		current = current.get_parent()
+
+	return false
 
 
 func _player_is_at_left_door() -> bool:
