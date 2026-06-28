@@ -1,0 +1,49 @@
+[gd_scene load_steps=7 format=3 uid="uid://dm7ayq110f1t5"]
+
+[ext_resource type="Script" path="res://scripts/screen_matte.gd" id="1_matte"]
+[ext_resource type="Script" path="res://scripts/first_room_renderer.gd" id="2_room_renderer"]
+[ext_resource type="Script" path="res://scripts/first_room_solids.gd" id="3_room_solids"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="4_player"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/hud_gameplay_static.png" id="5_hud"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+size = Vector2(10, 12)
+
+[node name="FirstRoom" type="Node2D"]
+
+[node name="ScreenMatte" type="Node2D" parent="."]
+z_index = -100
+script = ExtResource("1_matte")
+
+[node name="Hud" type="Sprite2D" parent="."]
+z_index = 100
+texture_filter = 1
+centered = false
+texture = ExtResource("5_hud")
+
+[node name="Room" type="Node2D" parent="."]
+position = Vector2(0, 64)
+
+[node name="Tiles" type="Node2D" parent="Room"]
+script = ExtResource("2_room_renderer")
+
+[node name="Solids" type="StaticBody2D" parent="Room"]
+script = ExtResource("3_room_solids")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+z_index = 10
+position = Vector2(128, 212)
+script = ExtResource("4_player")
+
+[node name="Sprite" type="Sprite2D" parent="Player"]
+texture_filter = 1
+position = Vector2(0, -7)
+centered = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_player")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(128, 120)
+enabled = true

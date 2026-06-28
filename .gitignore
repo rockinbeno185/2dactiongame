@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+._*
+.Spotlight-V100/
+.TemporaryItems/
+.Trashes/
+.fseventsd/
+
+# Godot 4 generated files
+game/.godot/
+game/.import/
+game/export.cfg
+game/export_presets.cfg
+game/*.translation
+
+# Local-only private study/reference assets.
+# Keep these out of the public repository until they are replaced with
+# original/publishable assets.
+design/references/*
+!design/references/.gitkeep
+!design/references/README.md
+game/assets/placeholders/*
+!game/assets/placeholders/.gitkeep
+!game/assets/placeholders/README.md
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*~
