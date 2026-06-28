@@ -1,9 +1,9 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://c486iykex4khy"]
 
-[ext_resource type="TileSet" path="res://tilesets/dungeon_tileset_8x8.tres" id="3_jlujf"]
-[ext_resource type="Script" path="res://scripts/first_room_solids.gd" id="3_room_solids"]
+[ext_resource type="TileSet" uid="uid://wdhnjy3axcw0" path="res://tilesets/dungeon_tileset_8x8.tres" id="3_jlujf"]
+[ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="3_room_solids"]
 
-[node name="ThirdRoom" type="Node2D" unique_id=57402217]
+[node name="Room3" type="Node2D" unique_id=57402217]
 
 [node name="Room" type="Node2D" parent="." unique_id=1127517488]
 position = Vector2(0, 64)
