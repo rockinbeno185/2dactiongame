@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/triforce_pickup.gd" id="1_triforce_script"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/triforce_pickup_placeholder.png" id="2_triforce_texture"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_triforce_pickup"]
+size = Vector2(16, 16)
+
+[node name="TriforcePickup" type="Area2D"]
+z_index = 12
+script = ExtResource("1_triforce_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_triforce_texture")
+region_enabled = true
+region_rect = Rect2(0, 0, 10, 10)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_triforce_pickup")

@@ -113,6 +113,7 @@ var start_menu_map_sprites := {}
 var start_menu_is_open := false
 var start_menu_is_animating := false
 var start_menu_hides_gameplay_item_slots := false
+var ending_hides_gameplay_item_slots := false
 var start_menu_selector_flash_time := 0.0
 var start_menu_selector_is_blue := false
 var selected_secondary_item := SECONDARY_ITEM_NONE
@@ -174,6 +175,11 @@ func set_dynamic_visible(is_visible: bool) -> void:
 	_on_player_health_changed(last_health_halves, last_max_health_halves)
 	_update_minimap_visibility()
 	_update_start_menu_visibility()
+	_update_gameplay_item_slot_visibility()
+
+
+func set_gameplay_item_slots_hidden_for_ending(should_hide: bool) -> void:
+	ending_hides_gameplay_item_slots = should_hide
 	_update_gameplay_item_slot_visibility()
 
 
@@ -852,7 +858,11 @@ func _set_gameplay_item_slots_hidden_for_start_menu(should_hide: bool) -> void:
 func _update_gameplay_item_slot_visibility() -> void:
 	for slot_sprite in gameplay_item_slot_sprites:
 		if slot_sprite != null:
-			slot_sprite.visible = dynamic_hud_visible and not start_menu_hides_gameplay_item_slots
+			slot_sprite.visible = (
+				dynamic_hud_visible
+				and not start_menu_hides_gameplay_item_slots
+				and not ending_hides_gameplay_item_slots
+			)
 
 	if secondary_item_slot_sprite != null:
 		_configure_gameplay_secondary_icon(selected_secondary_item)
@@ -863,6 +873,7 @@ func _update_gameplay_item_slot_visibility() -> void:
 		secondary_item_slot_sprite.visible = (
 			dynamic_hud_visible
 			and not start_menu_hides_gameplay_item_slots
+			and not ending_hides_gameplay_item_slots
 			and selected_item_is_available
 		)
 

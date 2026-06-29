@@ -398,7 +398,43 @@ func begin_item_get_pose(held_texture: Texture2D, held_region_rect := Rect2()) -
 	sprite.region_enabled = false
 	sprite.flip_h = false
 	sprite.position = ITEM_GET_SPRITE_POSITION
+	if item_get_held_sprite != null:
+		item_get_held_sprite.position = ITEM_GET_HELD_ITEM_POSITION
 	_configure_item_get_held_sprite(held_texture, held_region_rect)
+
+
+func begin_custom_hold_pose(
+	pose_texture: Texture2D,
+	held_texture: Texture2D,
+	held_region_rect := Rect2(),
+	held_sprite_position := ITEM_GET_HELD_ITEM_POSITION,
+	pose_sprite_position := WALK_SPRITE_POSITION
+) -> void:
+	if death_sequence_active or wallmaster_capture_active:
+		return
+
+	_cancel_attack()
+	_cancel_secondary_item_use()
+	velocity = Vector2.ZERO
+	last_facing = Vector2.DOWN
+	item_get_pose_active = true
+	sprite.texture = pose_texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.region_enabled = false
+	sprite.flip_h = false
+	sprite.position = pose_sprite_position
+	if item_get_held_sprite != null:
+		item_get_held_sprite.position = held_sprite_position
+	_configure_item_get_held_sprite(held_texture, held_region_rect)
+
+
+func set_item_get_held_region(held_region_rect: Rect2) -> void:
+	if item_get_held_sprite == null or not item_get_held_sprite.visible:
+		return
+
+	item_get_held_sprite.region_enabled = held_region_rect.size != Vector2.ZERO
+	if item_get_held_sprite.region_enabled:
+		item_get_held_sprite.region_rect = held_region_rect
 
 
 func end_item_get_pose() -> void:
@@ -408,6 +444,7 @@ func end_item_get_pose() -> void:
 	item_get_pose_active = false
 	if item_get_held_sprite != null:
 		item_get_held_sprite.visible = false
+		item_get_held_sprite.position = ITEM_GET_HELD_ITEM_POSITION
 	_set_walk_sprite_frame(Vector2.DOWN, 0)
 
 
@@ -673,6 +710,7 @@ func _set_walk_sprite_frame(facing: Vector2, frame_offset: int) -> void:
 
 	var base_frame := 0
 	sprite.texture = HERO_ATLAS
+	sprite.region_enabled = true
 	sprite.position = WALK_SPRITE_POSITION
 	sprite.flip_h = false
 

@@ -27,6 +27,10 @@ const GAME_OVER_MAP_EFFECT_Z_INDEX := 25
 const GAME_OVER_PLAYER_Z_INDEX := 30
 const GAME_OVER_TEXT_Z_INDEX := 35
 const STAIR_FADE_Z_INDEX := 80
+const TRIFORCE_BACKGROUND_EFFECT_Z_INDEX := 80
+const TRIFORCE_WIPE_Z_INDEX := 90
+const TRIFORCE_PLAYER_Z_INDEX := 100
+const TRIFORCE_FINAL_BLACK_LAYER := 20
 const GAME_OVER_FONT_PATH := "res://assets/placeholders/game_over_font.png"
 const GAME_OVER_TEXT := "GAME OVER"
 const GAME_OVER_GLYPH_SIZE := Vector2(8.0, 8.0)
@@ -65,6 +69,7 @@ const START_MENU_NEXT_KEYS := [
 ]
 const SECONDARY_ITEM_BOMB := "bomb"
 const SECONDARY_ITEM_BOW := "bow"
+const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
@@ -97,6 +102,10 @@ const SECONDARY_ITEM_BOW := "bow"
 @export var death_poof_frame_duration := 0.15
 @export var death_black_hold_duration := 0.45
 @export var death_red_overlay_alpha := 0.55
+@export var triforce_pickup_hold_duration := 1.0
+@export var triforce_pre_flash_hold_duration := 1.0
+@export var triforce_flash_count := 3
+@export var triforce_wipe_duration := 1.0
 
 @onready var world: Node2D = get_node(world_path)
 @onready var player = get_node(player_path)
@@ -115,11 +124,19 @@ var start_menu_animating := false
 var item_pickup_sequence_active := false
 var menu_paused_process_nodes := {}
 var game_over_active := false
+var demo_ending_active := false
+var triforce_demo_ending_complete := false
+var triforce_flashes_completed := 0
+var triforce_hold_frame_index := 0
+var triforce_hold_frame_timer := 0.0
 var game_over_red_overlay: ColorRect
 var game_over_black_overlay: ColorRect
 var game_over_text_root: Node2D
 var game_over_font_texture: Texture2D
 var stair_fade_overlay: ColorRect
+var triforce_white_flash_overlay: ColorRect
+var triforce_final_black_layer: CanvasLayer
+var triforce_final_black_overlay: ColorRect
 
 
 func _ready() -> void:
@@ -131,6 +148,7 @@ func _ready() -> void:
 	_configure_hud_minimap()
 	_sync_hud_minimap_current_room()
 	_create_stair_fade_overlay()
+	_create_triforce_demo_nodes()
 	_create_game_over_nodes()
 	_connect_player_death_signal()
 	_hide_all_room_enemies()
@@ -155,6 +173,8 @@ func _input(event: InputEvent) -> void:
 
 	if game_over_active:
 		return
+	if demo_ending_active:
+		return
 	if item_pickup_sequence_active:
 		return
 
@@ -176,6 +196,8 @@ func _input(event: InputEvent) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if game_over_active:
+		return
+	if demo_ending_active:
 		return
 	if item_pickup_sequence_active:
 		return
@@ -492,6 +514,32 @@ func _create_stair_fade_overlay() -> void:
 	add_child(stair_fade_overlay)
 
 
+func _create_triforce_demo_nodes() -> void:
+	triforce_white_flash_overlay = ColorRect.new()
+	triforce_white_flash_overlay.name = "TriforceWhiteFlash"
+	triforce_white_flash_overlay.position = Vector2(0.0, HUD_HEIGHT)
+	triforce_white_flash_overlay.size = Vector2(ROOM_WIDTH, ROOM_HEIGHT)
+	triforce_white_flash_overlay.color = Color.WHITE
+	triforce_white_flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	triforce_white_flash_overlay.z_index = TRIFORCE_BACKGROUND_EFFECT_Z_INDEX
+	triforce_white_flash_overlay.visible = false
+	add_child(triforce_white_flash_overlay)
+
+	triforce_final_black_layer = CanvasLayer.new()
+	triforce_final_black_layer.name = "TriforceFinalBlackLayer"
+	triforce_final_black_layer.layer = TRIFORCE_FINAL_BLACK_LAYER
+	triforce_final_black_layer.visible = false
+	add_child(triforce_final_black_layer)
+
+	triforce_final_black_overlay = ColorRect.new()
+	triforce_final_black_overlay.name = "FinalBlack"
+	triforce_final_black_overlay.position = Vector2.ZERO
+	triforce_final_black_overlay.size = Vector2(ROOM_WIDTH, HUD_HEIGHT + ROOM_HEIGHT)
+	triforce_final_black_overlay.color = Color.BLACK
+	triforce_final_black_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	triforce_final_black_layer.add_child(triforce_final_black_overlay)
+
+
 func _fade_gameplay_to_black() -> void:
 	await _tween_stair_fade_alpha(1.0)
 
@@ -526,8 +574,20 @@ func _set_hud_dynamic_visible(is_visible: bool) -> void:
 		hud_layer.set_dynamic_visible(is_visible)
 
 
+func _set_hud_layer_visible(is_visible: bool) -> void:
+	if hud_layer != null:
+		hud_layer.visible = is_visible
+
+
+func _set_hud_gameplay_item_slots_hidden_for_ending(should_hide: bool) -> void:
+	if hud_layer != null and hud_layer.has_method("set_gameplay_item_slots_hidden_for_ending"):
+		hud_layer.call("set_gameplay_item_slots_hidden_for_ending", should_hide)
+
+
 func _toggle_start_menu() -> void:
 	if game_over_active:
+		return
+	if demo_ending_active:
 		return
 	if start_menu_animating:
 		return
@@ -577,7 +637,147 @@ func _on_item_pickup_picked_up(pickup: Node) -> void:
 	if item_pickup_sequence_active or game_over_active:
 		return
 
+	if _pickup_uses_triforce_demo_end(pickup):
+		_run_triforce_demo_end_sequence(pickup)
+		return
+
 	_run_item_pickup_sequence(pickup)
+
+
+func _pickup_uses_triforce_demo_end(pickup: Node) -> bool:
+	if pickup == null or not pickup.has_method("get_pickup_sequence_type"):
+		return false
+
+	return str(pickup.call("get_pickup_sequence_type")) == TRIFORCE_PICKUP_SEQUENCE_TYPE
+
+
+func _run_triforce_demo_end_sequence(pickup: Node) -> void:
+	demo_ending_active = true
+	item_pickup_sequence_active = true
+	transitioning = true
+	triforce_demo_ending_complete = false
+	triforce_flashes_completed = 0
+	triforce_hold_frame_index = 0
+	triforce_hold_frame_timer = 0.0
+	_set_hud_gameplay_item_slots_hidden_for_ending(true)
+	_set_triforce_white_flash_visible(false)
+	_set_triforce_final_black_visible(false)
+
+	_center_player_on_pickup(pickup)
+	if player.has_method("set_controls_enabled"):
+		player.set_controls_enabled(false)
+	if player.has_method("set_menu_paused"):
+		player.set_menu_paused(true)
+	if player.has_method("set_scripted_walk_direction"):
+		player.set_scripted_walk_direction(Vector2.ZERO)
+
+	if player.has_method("begin_custom_hold_pose"):
+		player.call(
+			"begin_custom_hold_pose",
+			_get_pickup_hold_pose_texture(pickup),
+			_get_pickup_hold_texture(pickup),
+			_get_pickup_hold_frame_rect(pickup, triforce_hold_frame_index),
+			_get_pickup_hold_sprite_position(pickup),
+			_get_pickup_hold_pose_sprite_position(pickup)
+		)
+
+	await get_tree().process_frame
+
+	_hide_all_room_enemies()
+	_hide_all_transient_room_drops()
+	_clear_gameplay_nodes_for_game_over()
+	_set_process_groups_menu_paused(true)
+	_set_player_collision_enabled(false)
+
+	if player is CanvasItem:
+		(player as CanvasItem).z_index = TRIFORCE_PLAYER_Z_INDEX
+	if intro_wipe != null:
+		intro_wipe.z_index = TRIFORCE_WIPE_Z_INDEX
+
+	await _hold_triforce_pose_for_duration(pickup, triforce_pickup_hold_duration)
+	await _hold_triforce_pose_for_duration(pickup, triforce_pre_flash_hold_duration)
+	await _play_triforce_white_flashes(pickup)
+	await _play_triforce_closing_wipe(pickup)
+
+	_set_triforce_final_black_visible(true)
+	player.visible = false
+	if player.has_method("end_item_get_pose"):
+		player.call("end_item_get_pose")
+	_set_hud_layer_visible(false)
+	_set_hud_visible(false)
+	_set_intro_wipe_visible(false)
+	_set_triforce_white_flash_visible(false)
+	triforce_demo_ending_complete = true
+
+
+func _center_player_on_pickup(pickup: Node) -> void:
+	var pickup_2d := pickup as Node2D
+	if pickup_2d == null:
+		return
+
+	player.position = pickup_2d.global_position
+
+
+func _hold_triforce_pose_for_duration(pickup: Node, duration: float) -> void:
+	var elapsed := 0.0
+	while elapsed < duration:
+		await get_tree().process_frame
+		var delta := get_process_delta_time()
+		elapsed += delta
+		_advance_triforce_hold_frame(pickup, delta)
+
+
+func _play_triforce_white_flashes(pickup: Node) -> void:
+	for _flash_index in range(maxi(triforce_flash_count, 0)):
+		_set_triforce_white_flash_visible(true)
+		await get_tree().process_frame
+		_advance_triforce_hold_frame(pickup, get_process_delta_time())
+		_set_triforce_white_flash_visible(false)
+		triforce_flashes_completed += 1
+		await get_tree().process_frame
+		_advance_triforce_hold_frame(pickup, get_process_delta_time())
+
+
+func _play_triforce_closing_wipe(pickup: Node) -> void:
+	_set_intro_cover_hud(false)
+	_set_intro_reveal_width(ROOM_WIDTH)
+	_set_intro_wipe_visible(true)
+
+	var elapsed := 0.0
+	var duration := maxf(triforce_wipe_duration, 0.0)
+	while elapsed < duration:
+		await get_tree().process_frame
+		var delta := get_process_delta_time()
+		elapsed += delta
+		var progress := clampf(elapsed / duration, 0.0, 1.0)
+		_set_intro_reveal_width(lerpf(ROOM_WIDTH, 0.0, progress))
+		_advance_triforce_hold_frame(pickup, delta)
+
+	_set_intro_reveal_width(0.0)
+
+
+func _advance_triforce_hold_frame(pickup: Node, delta: float) -> void:
+	var frame_count := _get_pickup_hold_frame_count(pickup)
+	if frame_count <= 1:
+		return
+
+	triforce_hold_frame_timer += delta
+	var frame_interval := _get_pickup_hold_frame_interval(pickup)
+	while triforce_hold_frame_timer >= frame_interval:
+		triforce_hold_frame_timer -= frame_interval
+		triforce_hold_frame_index = posmod(triforce_hold_frame_index + 1, frame_count)
+		if player.has_method("set_item_get_held_region"):
+			player.call("set_item_get_held_region", _get_pickup_hold_frame_rect(pickup, triforce_hold_frame_index))
+
+
+func _set_triforce_white_flash_visible(is_visible: bool) -> void:
+	if triforce_white_flash_overlay != null:
+		triforce_white_flash_overlay.visible = is_visible
+
+
+func _set_triforce_final_black_visible(is_visible: bool) -> void:
+	if triforce_final_black_layer != null:
+		triforce_final_black_layer.visible = is_visible
 
 
 func _run_item_pickup_sequence(pickup: Node) -> void:
@@ -596,6 +796,15 @@ func _run_item_pickup_sequence(pickup: Node) -> void:
 	item_pickup_sequence_active = false
 
 
+func _get_pickup_hold_pose_texture(pickup: Node) -> Texture2D:
+	if pickup != null and pickup.has_method("get_hold_pose_texture"):
+		var texture = pickup.call("get_hold_pose_texture")
+		if texture is Texture2D:
+			return texture
+
+	return null
+
+
 func _get_pickup_hold_texture(pickup: Node) -> Texture2D:
 	if pickup != null and pickup.has_method("get_hold_texture"):
 		var texture = pickup.call("get_hold_texture")
@@ -603,6 +812,47 @@ func _get_pickup_hold_texture(pickup: Node) -> Texture2D:
 			return texture
 
 	return null
+
+
+func _get_pickup_hold_frame_count(pickup: Node) -> int:
+	if pickup != null and pickup.has_method("get_hold_frame_count"):
+		return int(pickup.call("get_hold_frame_count"))
+
+	return 1
+
+
+func _get_pickup_hold_frame_rect(pickup: Node, frame_index: int) -> Rect2:
+	if pickup != null and pickup.has_method("get_hold_frame_rect"):
+		var region_rect = pickup.call("get_hold_frame_rect", frame_index)
+		if region_rect is Rect2:
+			return region_rect
+
+	return _get_pickup_hold_region_rect(pickup)
+
+
+func _get_pickup_hold_frame_interval(pickup: Node) -> float:
+	if pickup != null and pickup.has_method("get_hold_frame_interval"):
+		return maxf(float(pickup.call("get_hold_frame_interval")), 0.001)
+
+	return 0.12
+
+
+func _get_pickup_hold_sprite_position(pickup: Node) -> Vector2:
+	if pickup != null and pickup.has_method("get_hold_sprite_position"):
+		var sprite_position = pickup.call("get_hold_sprite_position")
+		if sprite_position is Vector2:
+			return sprite_position
+
+	return Vector2(0.0, -26.0)
+
+
+func _get_pickup_hold_pose_sprite_position(pickup: Node) -> Vector2:
+	if pickup != null and pickup.has_method("get_hold_pose_sprite_position"):
+		var sprite_position = pickup.call("get_hold_pose_sprite_position")
+		if sprite_position is Vector2:
+			return sprite_position
+
+	return Vector2(0.0, -8.0)
 
 
 func _get_pickup_hold_region_rect(pickup: Node) -> Rect2:
