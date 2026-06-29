@@ -29,6 +29,9 @@ Notes:
 - The reference guide is a `50%` opacity image under the painted tiles; hide it with the eye icon or change its `Modulate` alpha in the Inspector.
 - Doorways should have walkable passage/floor tiles on `GroundTiles` and the door-top artwork on `OverheadTiles`.
 - Collision is built from `GroundTiles`, but cells covered by `OverheadTiles` are ignored so the player can pass under door tops.
+- Locked doors, enemy doors, puzzle doors, and bombable walls should use the open doorway or opening as the painted base map, then place a reusable blocker object on top.
+- Key-locked doors can instance `res://scenes/blockers/key_locked_door.tscn`; set a unique `blocker_id`, place it on the closed-door map cells, and it will spend one small key when opened.
+- The first key-locked blocker is `Room_7/Room/Blockers/LockedNorthDoor`, placed at room tile cells `(15, 2)` through `(16, 3)`.
 - To stamp larger shapes, select multiple tiles in the TileMap palette before painting.
 - Each editable scene is a work surface. Run that room's sync command from the project root to copy the painted TileMap into its playable scene.
 - Walkable floor/passage atlas rules live in `res://scripts/first_room_tile_rules.gd`.

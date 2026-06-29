@@ -58,6 +58,19 @@ func add_keys(amount: int) -> void:
 	_emit_counters_changed()
 
 
+func can_spend_keys(amount := 1) -> bool:
+	return amount > 0 and keys >= amount
+
+
+func spend_keys(amount := 1) -> bool:
+	if not can_spend_keys(amount):
+		return false
+
+	keys -= amount
+	_emit_counters_changed()
+	return true
+
+
 func set_dungeon_items(new_has_map: bool, new_has_compass: bool) -> void:
 	var changed := has_dungeon_map != new_has_map or has_dungeon_compass != new_has_compass
 	has_dungeon_map = new_has_map

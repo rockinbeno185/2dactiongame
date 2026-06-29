@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 InventoryState="*res://scripts/inventory_state.gd"
+DungeonState="*res://scripts/dungeon_state.gd"
 
 [display]
 
