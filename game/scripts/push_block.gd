@@ -147,16 +147,16 @@ func _make_clearance_query_shape(source_shape: Shape2D) -> Shape2D:
 
 
 func _left_pressed() -> bool:
-	return Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+	return Input.is_action_pressed("move_left")
 
 
 func _right_pressed() -> bool:
-	return Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
+	return Input.is_action_pressed("move_right")
 
 
 func _up_pressed() -> bool:
-	return Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	return Input.is_action_pressed("move_up")
 
 
 func _down_pressed() -> bool:
-	return Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
+	return Input.is_action_pressed("move_down")

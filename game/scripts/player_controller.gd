@@ -81,15 +81,6 @@ const ATTACK_HITBOX_RIGHT_RECTS := [
 	Rect2(Vector2(8.0, -8.0), Vector2(13.0, 5.0)),
 	Rect2(Vector2(8.0, -7.0), Vector2(10.0, 6.0)),
 ]
-const ATTACK_KEYS := [
-	KEY_SPACE,
-	KEY_J,
-]
-const SECONDARY_ITEM_KEYS := [
-	KEY_K,
-	KEY_X,
-	KEY_B,
-]
 const ATTACK_DOWN_RECTS := [
 	Rect2(1.0, 2.0, 16.0, 15.0),
 	Rect2(18.0, 2.0, 16.0, 27.0),
@@ -139,6 +130,7 @@ var wallmaster_capture_active := false
 var menu_paused := false
 var item_get_pose_active := false
 var item_get_held_sprite: Sprite2D
+var debug_invincibility_enabled := false
 
 
 func _ready() -> void:
@@ -251,19 +243,11 @@ func is_attack_locked() -> bool:
 
 
 func is_attack_button_pressed() -> bool:
-	for key in ATTACK_KEYS:
-		if Input.is_key_pressed(key):
-			return true
-
-	return false
+	return Input.is_action_pressed("attack")
 
 
 func is_secondary_item_button_pressed() -> bool:
-	for key in SECONDARY_ITEM_KEYS:
-		if Input.is_key_pressed(key):
-			return true
-
-	return false
+	return Input.is_action_pressed("secondary_item")
 
 
 func try_use_secondary_item() -> bool:
@@ -353,6 +337,19 @@ func is_damage_recoiling() -> bool:
 
 func is_invincible() -> bool:
 	return contact_damage_cooldown_remaining > 0.0
+
+
+func is_debug_invincibility_enabled() -> bool:
+	return debug_invincibility_enabled
+
+
+func set_debug_invincibility_enabled(is_enabled: bool) -> void:
+	debug_invincibility_enabled = is_enabled
+
+
+func toggle_debug_invincibility() -> bool:
+	set_debug_invincibility_enabled(not debug_invincibility_enabled)
+	return debug_invincibility_enabled
 
 
 func is_dead_or_dying() -> bool:
@@ -459,6 +456,11 @@ func take_damage(damage_halves: int, _source: Node = null) -> bool:
 		return false
 	if contact_damage_cooldown_remaining > 0.0:
 		return false
+
+	if debug_invincibility_enabled:
+		_start_damage_response(_source)
+		health_changed.emit(health_halves, max_health_halves)
+		return true
 
 	health_halves = maxi(health_halves - damage_halves, 0)
 	if health_halves <= 0:
@@ -679,8 +681,8 @@ func _update_damage_knockback(delta: float) -> void:
 
 
 func _read_cardinal_input() -> Vector2:
-	var horizontal := int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
-	var vertical := int(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W))
+	var horizontal := int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
+	var vertical := int(Input.is_action_pressed("move_down")) - int(Input.is_action_pressed("move_up"))
 
 	if horizontal != 0 and vertical != 0:
 		vertical = 0

@@ -51,22 +51,6 @@ const MINIMAP_HALF_ROWS := 8
 const SIDESCROLLER_ROOM_NAME := "sidescroller"
 const TRIFORCE_ROOM_NAME := "triforce"
 const ITEM_PICKUP_GROUP := "dungeon_item_pickup"
-const START_MENU_KEYS := [
-	KEY_ENTER,
-	KEY_TAB,
-]
-const START_MENU_PREVIOUS_KEYS := [
-	KEY_LEFT,
-	KEY_A,
-	KEY_UP,
-	KEY_W,
-]
-const START_MENU_NEXT_KEYS := [
-	KEY_RIGHT,
-	KEY_D,
-	KEY_DOWN,
-	KEY_S,
-]
 const SECONDARY_ITEM_BOMB := "bomb"
 const SECONDARY_ITEM_BOW := "bow"
 const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
@@ -168,7 +152,9 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
-	if key_event == null or not key_event.pressed or key_event.echo:
+	if key_event != null and key_event.echo:
+		return
+	if not event.is_pressed():
 		return
 
 	if game_over_active:
@@ -178,7 +164,12 @@ func _input(event: InputEvent) -> void:
 	if item_pickup_sequence_active:
 		return
 
-	if _keycode_is_in_list(key_event.keycode, START_MENU_KEYS):
+	if event.is_action_pressed("debug_invincibility"):
+		_toggle_debug_invincibility()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("start_menu"):
 		_toggle_start_menu()
 		get_viewport().set_input_as_handled()
 		return
@@ -186,10 +177,10 @@ func _input(event: InputEvent) -> void:
 	if not start_menu_active or start_menu_animating:
 		return
 
-	if _keycode_is_in_list(key_event.keycode, START_MENU_PREVIOUS_KEYS):
+	if event.is_action_pressed("menu_previous"):
 		_move_start_menu_selection(-1)
 		get_viewport().set_input_as_handled()
-	elif _keycode_is_in_list(key_event.keycode, START_MENU_NEXT_KEYS):
+	elif event.is_action_pressed("menu_next"):
 		_move_start_menu_selection(1)
 		get_viewport().set_input_as_handled()
 
@@ -1026,6 +1017,14 @@ func _on_player_died() -> void:
 	_run_game_over_sequence()
 
 
+func _toggle_debug_invincibility() -> void:
+	if player == null or not player.has_method("toggle_debug_invincibility"):
+		return
+
+	var is_enabled := bool(player.call("toggle_debug_invincibility"))
+	print("Debug invincibility " + ("enabled" if is_enabled else "disabled") + ".")
+
+
 func _run_game_over_sequence() -> void:
 	_hide_all_room_enemies()
 	_clear_gameplay_nodes_for_game_over()
@@ -1124,14 +1123,6 @@ func _tween_game_over_overlay_alpha(overlay: ColorRect, target_alpha: float, dur
 	target_color.a = clampf(target_alpha, 0.0, 1.0)
 	await _tween_node_property(overlay, "color", target_color, duration)
 	overlay.visible = target_color.a > 0.0
-
-
-func _keycode_is_in_list(keycode: Key, key_list: Array) -> bool:
-	for listed_keycode in key_list:
-		if keycode == listed_keycode:
-			return true
-
-	return false
 
 
 func _configure_hud_minimap() -> void:
@@ -1366,16 +1357,16 @@ func _get_entry_position(direction: Vector2i) -> Vector2:
 
 
 func _left_pressed() -> bool:
-	return Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+	return Input.is_action_pressed("move_left")
 
 
 func _right_pressed() -> bool:
-	return Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
+	return Input.is_action_pressed("move_right")
 
 
 func _up_pressed() -> bool:
-	return Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	return Input.is_action_pressed("move_up")
 
 
 func _down_pressed() -> bool:
-	return Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
+	return Input.is_action_pressed("move_down")
