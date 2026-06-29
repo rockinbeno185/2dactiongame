@@ -114,17 +114,17 @@ func _check_setup(
 	if String("".join(message.get("lines"))) != EXPECTED_TEXT:
 		push_error("Room 9 message text changed unexpectedly.")
 		return false
-	if message.position != Vector2(56, 42):
-		push_error("Room 9 message should start at Vector2(56, 42), found " + str(message.position) + ".")
+	if message.position != Vector2(56, 40):
+		push_error("Room 9 message should start at Vector2(56, 40), found " + str(message.position) + ".")
 		return false
-	if left_fire.position != Vector2(80, 80):
-		push_error("Room 9 left fire should start at Vector2(80, 80), found " + str(left_fire.position) + ".")
+	if left_fire.position != Vector2(80, 72):
+		push_error("Room 9 left fire should start at Vector2(80, 72), found " + str(left_fire.position) + ".")
 		return false
-	if old_man.position != Vector2(128, 80):
-		push_error("Room 9 old man should start at Vector2(128, 80), found " + str(old_man.position) + ".")
+	if old_man.position != Vector2(128, 72):
+		push_error("Room 9 old man should start at Vector2(128, 72), found " + str(old_man.position) + ".")
 		return false
-	if right_fire.position != Vector2(176, 80):
-		push_error("Room 9 right fire should start at Vector2(176, 80), found " + str(right_fire.position) + ".")
+	if right_fire.position != Vector2(176, 72):
+		push_error("Room 9 right fire should start at Vector2(176, 72), found " + str(right_fire.position) + ".")
 		return false
 	if message.visible:
 		push_error("Room 9 message should start hidden at runtime.")
