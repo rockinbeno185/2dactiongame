@@ -17,8 +17,32 @@ tile_data = PackedInt32Array(0, 655360, 10, 65536, 655360, 11, 1, 720896, 10, 65
 [sub_resource type="TileMapPattern" id="TileMapPattern_i50t4"]
 tile_data = PackedInt32Array(0, 524288, 10, 65536, 524288, 11, 1, 589824, 10, 65537, 589824, 11)
 
+[sub_resource type="TileMapPattern" id="TileMapPattern_jkyjo"]
+tile_data = PackedInt32Array(0, 917504, 13, 65536, 917504, 13, 131072, 655360, 15, 196608, 655360, 15, 1, 589824, 15, 65537, 458752, 8, 131073, 589824, 15, 196609, 589824, 15, 2, 589824, 15, 65538, 458752, 9, 131074, 589824, 15, 196610, 589824, 15, 3, 917504, 13, 65539, 917504, 13, 131075, 655360, 15, 196611, 655360, 15)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_bo447"]
+tile_data = PackedInt32Array(0, 655360, 15, 65536, 589824, 15, 131072, 589824, 15, 196608, 655360, 15, 1, 655360, 15, 65537, 0, 6, 131073, 0, 6, 196609, 655360, 15, 2, 65536, 9, 65538, 0, 6, 131074, 0, 6, 196610, 131072, 8, 3, 131072, 9, 65539, 720896, 6, 131075, 720896, 7, 196611, 196608, 8)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_awn8v"]
+tile_data = PackedInt32Array(0, 655360, 15, 65536, 655360, 15, 131072, 786432, 7, 196608, 851968, 6, 1, 589824, 15, 65537, 589824, 15, 131073, 0, 6, 196609, 720896, 7, 2, 589824, 15, 65538, 589824, 15, 131074, 0, 6, 196610, 655360, 7, 3, 655360, 15, 65539, 655360, 15, 131075, 851968, 7, 196611, 917504, 6)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_kvg15"]
+tile_data = PackedInt32Array(0, 262144, 8, 65536, 655360, 6, 131072, 655360, 7, 196608, 262144, 9, 1, 327680, 8, 65537, 0, 6, 131073, 0, 6, 196609, 327680, 9, 2, 655360, 15, 65538, 0, 6, 131074, 0, 6, 196610, 655360, 15, 3, 655360, 15, 65539, 589824, 15, 131075, 589824, 15, 196611, 655360, 15)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_a8re8"]
+tile_data = PackedInt32Array(0, 655360, 15, 65536, 655360, 15, 131072, 917504, 12, 196608, 917504, 12, 1, 589824, 15, 65537, 589824, 15, 131073, 393216, 8, 196609, 589824, 15, 2, 589824, 15, 65538, 589824, 15, 131074, 393216, 9, 196610, 589824, 15, 3, 655360, 15, 65539, 655360, 15, 131075, 917504, 12, 196611, 917504, 12)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_l8oms"]
+tile_data = PackedInt32Array(0, 655360, 15, 1, 655360, 15, 2, 655360, 15, 3, 655360, 15)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_887c3"]
+tile_data = PackedInt32Array(0, 655360, 15, 65536, 655360, 15, 131072, 786432, 7, 196608, 851968, 6, 1, 589824, 15, 65537, 589824, 15, 131073, 0, 6, 196609, 720896, 7, 2, 589824, 15, 65538, 589824, 15, 131074, 0, 6, 196610, 655360, 7, 3, 655360, 15, 65539, 655360, 15, 131075, 851968, 7, 196611, 917504, 6)
+
 [sub_resource type="TileMapPattern" id="TileMapPattern_4qpfr"]
 tile_data = PackedInt32Array(0, 655360, 15, 65536, 786432, 7, 131072, 851968, 6, 1, 589824, 15, 65537, 0, 6, 131073, 720896, 7, 2, 589824, 15, 65538, 0, 6, 131074, 655360, 7, 3, 655360, 15, 65539, 851968, 7, 131075, 917504, 6)
+
+[sub_resource type="TileMapPattern" id="TileMapPattern_j0k21"]
+tile_data = PackedInt32Array(0, 524288, 6, 65536, 524288, 7, 1, 589824, 6, 65537, 589824, 7)
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_e4dpk"]
 tile_data = PackedInt32Array(0, 917504, 12, 1, 917504, 12, 2, 917504, 12, 3, 917504, 12)
@@ -318,3 +342,11 @@ pattern_9 = SubResource("TileMapPattern_chls2")
 pattern_10 = SubResource("TileMapPattern_o67pw")
 pattern_11 = SubResource("TileMapPattern_bnxfj")
 pattern_12 = SubResource("TileMapPattern_i50t4")
+pattern_13 = SubResource("TileMapPattern_jkyjo")
+pattern_14 = SubResource("TileMapPattern_bo447")
+pattern_15 = SubResource("TileMapPattern_awn8v")
+pattern_16 = SubResource("TileMapPattern_kvg15")
+pattern_17 = SubResource("TileMapPattern_a8re8")
+pattern_18 = SubResource("TileMapPattern_l8oms")
+pattern_19 = SubResource("TileMapPattern_887c3")
+pattern_20 = SubResource("TileMapPattern_j0k21")
