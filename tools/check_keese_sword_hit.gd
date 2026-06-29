@@ -23,6 +23,7 @@ func _initialize() -> void:
 
 	var player := root.get_node("Player") as CharacterBody2D
 	player.set("attack_frame_duration", 0.01)
+	player.set("health_halves", int(player.call("get_max_health_halves")) - 1)
 
 	root.call("_begin_room_transition", Vector2i.LEFT)
 	await _wait_for_transition(root)
@@ -42,6 +43,11 @@ func _initialize() -> void:
 	if not bool(player.call("try_attack")):
 		_fail(root, "Player did not start the sword attack.")
 		return
+
+	var hit_frame_limit := 12
+	while not _keese_is_dying_or_dead(keese) and hit_frame_limit > 0:
+		await physics_frame
+		hit_frame_limit -= 1
 
 	if not _keese_is_dying_or_dead(keese):
 		_fail(root, "Keese was not hit by the sword attack.")

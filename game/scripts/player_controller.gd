@@ -13,6 +13,7 @@ signal health_changed(current_halves: int, max_halves: int)
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
 const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
 const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
+const SWORD_BEAM_SCRIPT := preload("res://scripts/sword_beam.gd")
 const ROOM_ENEMY_GROUP := "room_enemy"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
@@ -31,9 +32,25 @@ const DAMAGE_ORANGE_GREEN := Color(216.0 / 255.0, 40.0 / 255.0, 0.0)
 const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
-const ATTACK_HITBOX_UP := Rect2(Vector2(-10.0, -34.0), Vector2(20.0, 24.0))
-const ATTACK_HITBOX_DOWN := Rect2(Vector2(-10.0, -2.0), Vector2(20.0, 24.0))
-const ATTACK_HITBOX_RIGHT := Rect2(Vector2(4.0, -17.0), Vector2(26.0, 20.0))
+const ATTACK_HITBOX_EMPTY := Rect2(Vector2.ZERO, Vector2.ZERO)
+const ATTACK_HITBOX_UP_RECTS := [
+	ATTACK_HITBOX_EMPTY,
+	Rect2(Vector2(-3.0, -28.0), Vector2(6.0, 18.0)),
+	Rect2(Vector2(-3.0, -27.0), Vector2(6.0, 17.0)),
+	Rect2(Vector2(-5.0, -22.0), Vector2(10.0, 8.0)),
+]
+const ATTACK_HITBOX_DOWN_RECTS := [
+	ATTACK_HITBOX_EMPTY,
+	Rect2(Vector2(-3.0, 0.0), Vector2(6.0, 14.0)),
+	Rect2(Vector2(-4.0, 0.0), Vector2(8.0, 12.0)),
+	Rect2(Vector2(-6.0, -1.0), Vector2(12.0, 8.0)),
+]
+const ATTACK_HITBOX_RIGHT_RECTS := [
+	ATTACK_HITBOX_EMPTY,
+	Rect2(Vector2(8.0, -9.0), Vector2(13.0, 5.0)),
+	Rect2(Vector2(8.0, -8.0), Vector2(13.0, 5.0)),
+	Rect2(Vector2(8.0, -7.0), Vector2(10.0, 6.0)),
+]
 const ATTACK_KEYS := [
 	KEY_SPACE,
 	KEY_J,
@@ -157,6 +174,10 @@ func get_health_halves() -> int:
 
 func get_max_health_halves() -> int:
 	return max_health_halves
+
+
+func has_full_health() -> bool:
+	return health_halves == max_health_halves
 
 
 func is_damage_recoiling() -> bool:
@@ -297,6 +318,8 @@ func _start_attack() -> void:
 	attack_hit_targets.clear()
 	animation_time = 0.0
 	_update_attack_sprite()
+	if has_full_health():
+		_spawn_sword_beam()
 	_apply_attack_hits()
 
 
@@ -337,19 +360,47 @@ func _get_attack_frame_rects() -> Array:
 	return ATTACK_DOWN_RECTS
 
 
-func _get_attack_hit_rect() -> Rect2:
-	var local_hitbox := ATTACK_HITBOX_DOWN
+func _spawn_sword_beam() -> void:
+	var beam_parent := get_parent()
+	if beam_parent == null:
+		return
+
+	var beam = SWORD_BEAM_SCRIPT.new()
+	beam_parent.add_child(beam)
+	beam.call("launch", _get_sword_beam_start_position(), attack_facing, self)
+
+
+func _get_sword_beam_start_position() -> Vector2:
 	if attack_facing.y < 0.0:
-		local_hitbox = ATTACK_HITBOX_UP
-	elif attack_facing.x > 0.0:
-		local_hitbox = ATTACK_HITBOX_RIGHT
+		return global_position + Vector2(0.0, -18.0)
+	if attack_facing.y > 0.0:
+		return global_position + Vector2(0.0, 2.0)
+	if attack_facing.x < 0.0:
+		return global_position + Vector2(-9.0, -7.0)
+
+	return global_position + Vector2(9.0, -7.0)
+
+
+func _get_attack_hit_rect() -> Rect2:
+	var local_hitbox := _get_attack_frame_hit_rect()
+	if attack_facing.y < 0.0:
+		local_hitbox = ATTACK_HITBOX_UP_RECTS[attack_frame_index] as Rect2
 	elif attack_facing.x < 0.0:
 		local_hitbox = Rect2(
-			Vector2(-ATTACK_HITBOX_RIGHT.position.x - ATTACK_HITBOX_RIGHT.size.x, ATTACK_HITBOX_RIGHT.position.y),
-			ATTACK_HITBOX_RIGHT.size
+			Vector2(-local_hitbox.position.x - local_hitbox.size.x, local_hitbox.position.y),
+			local_hitbox.size
 		)
 
 	return Rect2(global_position + local_hitbox.position, local_hitbox.size)
+
+
+func _get_attack_frame_hit_rect() -> Rect2:
+	if attack_facing.y < 0.0:
+		return ATTACK_HITBOX_UP_RECTS[attack_frame_index] as Rect2
+	if attack_facing.y > 0.0:
+		return ATTACK_HITBOX_DOWN_RECTS[attack_frame_index] as Rect2
+
+	return ATTACK_HITBOX_RIGHT_RECTS[attack_frame_index] as Rect2
 
 
 func _get_player_hurt_rect() -> Rect2:
@@ -425,6 +476,9 @@ func _apply_enemy_contact_damage() -> void:
 
 func _apply_attack_hits() -> void:
 	var attack_rect := _get_attack_hit_rect()
+	if attack_rect.size == Vector2.ZERO:
+		return
+
 	for enemy in get_tree().get_nodes_in_group(ROOM_ENEMY_GROUP):
 		if attack_hit_targets.has(enemy):
 			continue

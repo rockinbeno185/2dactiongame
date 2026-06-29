@@ -62,5 +62,5 @@ The local workspace currently contains a first-room walking prototype:
 - Overhead door-top tiles draw above the player without adding collision.
 - Doorway transitions are discovered from playable room instances placed under `World`, so grid-snapped room placement controls which exits connect.
 - A first Keese enemy prototype appears after room scrolling, rests, and flies in sharp zigzags while ignoring TileMap collision.
-- The player can swing a placeholder sword, defeat Keese, take contact damage, recoil away from the hit source, and flash through damage palettes during the brief invincibility window.
+- The player can swing a placeholder sword, defeat Keese, fire a full-health sword beam, take contact damage, recoil away from the hit source, and flash through damage palettes during the brief invincibility window.
 - No death screen, respawn flow, pickups, or item-use systems yet.
