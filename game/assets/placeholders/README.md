@@ -7,6 +7,7 @@ Image files in this folder are ignored by Git while they are based on private/re
 Current local enemy placeholders:
 
 - `keese_placeholder.png` - temporary two-frame Keese study sprite.
+- `stalfos_placeholder.png` - temporary two-frame Stalfos study sprite.
 - `enemy_appear_placeholder.png` - temporary three-frame enemy poof study sprite.
 - `enemy_death.png` - temporary four-frame non-boss enemy death sprite sheet.
 

@@ -1,8 +1,8 @@
 # Enemy Milestone
 
-Goal: add the first simple enemy behavior and a one-hit sword death reaction without adding player health or enemy contact damage yet.
+Goal: track the current reusable enemy behaviors, room-entry lifecycle, contact damage, and sword defeat rules.
 
-Current enemy:
+Current enemies:
 
 - `Keese` is a reusable enemy scene at `res://scenes/enemies/keese.tscn`.
 - It starts hidden when a room is loading or scrolling.
@@ -18,12 +18,22 @@ Current enemy:
 - It returns to its placed spawn point and plays the appear sequence again whenever the player leaves and later re-enters the room.
 - It deals `1/2` heart of contact damage when it touches the player.
 - It still has no targeting, knockback, or special attack behavior yet.
+- `Stalfos` is a reusable enemy scene at `res://scenes/enemies/stalfos.tscn`.
+- It starts hidden during room loading or scrolling, then plays the shared non-boss enemy appear poof before walking.
+- It keeps the same downward-facing two-frame walk animation no matter which cardinal direction it moves.
+- It moves in straight up, down, left, or right lines at about half of the player's base walking speed.
+- It chooses a new random cardinal direction after traveling a few tiles or after bumping a wall, room boundary, door blocker, or push block.
+- It is player-agnostic: it does not chase, flee, or aim at the player.
+- It deals `1/2` heart of contact damage through its body rectangle.
+- It has `2` health units, so a normal sword swing takes two hits to defeat it.
+- A non-lethal sword hit briefly stops it and shoves it in the swing direction before it resumes wandering.
+- A Stalfos instance can hold a visible key centered on top of its sprite during the appear poof and while it walks. When that Stalfos dies, the key becomes a normal small-key pickup at the death position.
 
 Room placement workflow:
 
 1. Open a playable room scene under `res://scenes/first dungeon/rooms/`.
-2. Instance `res://scenes/enemies/keese.tscn` under that room's inner `Room` node, preferably inside an `Enemies` Node2D container.
-3. Place the Keese at the fixed spawn point you want.
-4. Run `res://scenes/dungeon_test.tscn`; the Keese should stay hidden during room scrolling and appear after scrolling completes.
+2. Instance an enemy scene such as `res://scenes/enemies/keese.tscn` or `res://scenes/enemies/stalfos.tscn` under that room's inner `Room` node, preferably inside an `Enemies` Node2D container.
+3. Place the enemy at the fixed spawn point you want.
+4. Run `res://scenes/dungeon_test.tscn`; the enemy should stay hidden during room scrolling and appear after scrolling completes.
 
-The placeholder Keese, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.
+The placeholder Keese, Stalfos, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.
