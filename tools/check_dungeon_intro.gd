@@ -26,6 +26,15 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var hud_layer := root.get_node("HudLayer") as CanvasLayer
+	var sword := hud_layer.get_node("AButtonSword") as CanvasItem
+	var first_heart := hud_layer.get_node("Heart1") as CanvasItem
+	if sword.visible or first_heart.visible:
+		push_error("Dynamic HUD appeared during the black dungeon intro.")
+		root.free()
+		quit(1)
+		return
+
 	var frame_limit := 120
 	while bool(root.get("transitioning")) and frame_limit > 0:
 		await process_frame
@@ -40,6 +49,8 @@ func _initialize() -> void:
 	passed = passed and bool(player.get("controls_enabled"))
 	passed = passed and player.position.distance_to(PLAYER_FINAL_POSITION) <= POSITION_TOLERANCE
 	passed = passed and hud.visible
+	passed = passed and sword.visible
+	passed = passed and first_heart.visible
 	passed = passed and not intro_wipe.visible
 
 	if not passed:
@@ -55,6 +66,10 @@ func _initialize() -> void:
 			+ str(player.position)
 			+ " hud_visible="
 			+ str(hud.visible)
+			+ " sword_visible="
+			+ str(sword.visible)
+			+ " first_heart_visible="
+			+ str(first_heart.visible)
 			+ " intro_wipe_visible="
 			+ str(intro_wipe.visible)
 		)

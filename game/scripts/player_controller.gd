@@ -1,7 +1,11 @@
 extends CharacterBody2D
 
+signal health_changed(current_halves: int, max_halves: int)
+
 @export var speed: float = 72.0
 @export var attack_frame_duration: float = 0.06
+@export var max_health_halves := 6
+@export var contact_damage_cooldown := 0.8
 
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
 const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
@@ -9,6 +13,7 @@ const ROOM_ENEMY_GROUP := "room_enemy"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
 const WALK_SPRITE_POSITION := Vector2(0.0, -7.0)
+const PLAYER_HURT_RECT := Rect2(Vector2(-5.0, -12.0), Vector2(10.0, 12.0))
 const ATTACK_HITBOX_UP := Rect2(Vector2(-10.0, -34.0), Vector2(20.0, 24.0))
 const ATTACK_HITBOX_DOWN := Rect2(Vector2(-10.0, -2.0), Vector2(20.0, 24.0))
 const ATTACK_HITBOX_RIGHT := Rect2(Vector2(4.0, -17.0), Vector2(26.0, 20.0))
@@ -47,13 +52,17 @@ var attack_frame_index := 0
 var attack_facing := Vector2.DOWN
 var attack_was_pressed := false
 var attack_hit_targets := []
+var health_halves := 6
+var contact_damage_cooldown_remaining := 0.0
 
 
 func _ready() -> void:
+	health_halves = max_health_halves
 	sprite.texture = HERO_ATLAS
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
 	_update_walk_sprite(Vector2.ZERO, 0.0)
+	health_changed.emit(health_halves, max_health_halves)
 
 
 func _physics_process(delta: float) -> void:
@@ -73,6 +82,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = Vector2.ZERO
 		_update_walk_sprite(scripted_input, delta)
+
+	_update_contact_damage_cooldown(delta)
+	_apply_enemy_contact_damage()
 
 	attack_was_pressed = attack_pressed
 
@@ -110,6 +122,26 @@ func is_attack_button_pressed() -> bool:
 			return true
 
 	return false
+
+
+func get_health_halves() -> int:
+	return health_halves
+
+
+func get_max_health_halves() -> int:
+	return max_health_halves
+
+
+func take_damage(damage_halves: int, _source: Node = null) -> bool:
+	if damage_halves <= 0 or health_halves <= 0:
+		return false
+	if contact_damage_cooldown_remaining > 0.0:
+		return false
+
+	health_halves = maxi(health_halves - damage_halves, 0)
+	contact_damage_cooldown_remaining = contact_damage_cooldown
+	health_changed.emit(health_halves, max_health_halves)
+	return true
 
 
 func _read_cardinal_input() -> Vector2:
@@ -214,6 +246,38 @@ func _get_attack_hit_rect() -> Rect2:
 		)
 
 	return Rect2(global_position + local_hitbox.position, local_hitbox.size)
+
+
+func _get_player_hurt_rect() -> Rect2:
+	return Rect2(global_position + PLAYER_HURT_RECT.position, PLAYER_HURT_RECT.size)
+
+
+func _update_contact_damage_cooldown(delta: float) -> void:
+	if contact_damage_cooldown_remaining <= 0.0:
+		return
+
+	contact_damage_cooldown_remaining = maxf(contact_damage_cooldown_remaining - delta, 0.0)
+
+
+func _apply_enemy_contact_damage() -> void:
+	if not controls_enabled or not visible or contact_damage_cooldown_remaining > 0.0:
+		return
+
+	var player_rect := _get_player_hurt_rect()
+	for enemy in get_tree().get_nodes_in_group(ROOM_ENEMY_GROUP):
+		if not enemy.has_method("can_damage_player"):
+			continue
+		if not enemy.has_method("get_player_contact_rect"):
+			continue
+		if not enemy.has_method("get_player_contact_damage_halves"):
+			continue
+		if not bool(enemy.call("can_damage_player")):
+			continue
+
+		var enemy_rect = enemy.call("get_player_contact_rect")
+		if player_rect.intersects(enemy_rect, true):
+			take_damage(int(enemy.call("get_player_contact_damage_halves")), enemy)
+			return
 
 
 func _apply_attack_hits() -> void:

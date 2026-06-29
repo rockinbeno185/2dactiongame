@@ -14,7 +14,16 @@
 [ext_resource type="PackedScene" uid="uid://bhpthmmea1vn2" path="res://scenes/first dungeon/rooms/room_8.tscn" id="11_eighth"]
 [ext_resource type="PackedScene" uid="uid://bhjb8h6uanfwj" path="res://scenes/first dungeon/rooms/Room_9.tscn" id="12_ninth"]
 [ext_resource type="PackedScene" uid="uid://cbu0jmj66gy7n" path="res://scenes/first dungeon/rooms/Room_10.tscn" id="13_tenth"]
-[ext_resource type="Script" path="res://scripts/dungeon_intro_wipe.gd" id="14_intro_wipe"]
+[ext_resource type="Script" uid="uid://metb2x7sdw10" path="res://scripts/dungeon_intro_wipe.gd" id="14_intro_wipe"]
+[ext_resource type="PackedScene" uid="uid://cvwtj7hkic2yt" path="res://scenes/first dungeon/rooms/Room_11.tscn" id="14_xhv14"]
+[ext_resource type="Script" uid="uid://bw7alo7b44y4r" path="res://scripts/hud_controller.gd" id="15_hud_controller"]
+[ext_resource type="PackedScene" uid="uid://bxunhdtq88u0y" path="res://scenes/first dungeon/rooms/Room_12.tscn" id="15_qammb"]
+[ext_resource type="PackedScene" uid="uid://cgd7r5k6gfc5v" path="res://scenes/first dungeon/rooms/Room_13_boss.tscn" id="16_jp2ug"]
+[ext_resource type="PackedScene" uid="uid://dfovn1qohhd4c" path="res://scenes/first dungeon/rooms/Room_14_triforce.tscn" id="17_rm4em"]
+[ext_resource type="PackedScene" uid="uid://ba08c53518rya" path="res://scenes/first dungeon/rooms/Room_15.tscn" id="18_y5f30"]
+[ext_resource type="PackedScene" uid="uid://bmvih5pybhw1c" path="res://scenes/first dungeon/rooms/Room_16.tscn" id="19_cu4l7"]
+[ext_resource type="PackedScene" uid="uid://dd4vowor07d36" path="res://scenes/first dungeon/rooms/Room_17.tscn" id="20_fkskf"]
+[ext_resource type="PackedScene" uid="uid://creox8gdfrtky" path="res://scenes/first dungeon/rooms/Room_18_sidescroller.tscn" id="21_xaueb"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(10, 12)
@@ -63,6 +72,30 @@ position = Vector2(-512, -464)
 [node name="Room10Scene" parent="World" unique_id=702781268 instance=ExtResource("13_tenth")]
 position = Vector2(0, -464)
 
+[node name="Room11scene" parent="World" unique_id=1678346251 instance=ExtResource("14_xhv14")]
+position = Vector2(256, -464)
+
+[node name="Room12scene" parent="World" unique_id=518922840 instance=ExtResource("15_qammb")]
+position = Vector2(512, -464)
+
+[node name="Room13_boss_scene" parent="World" unique_id=2049024757 instance=ExtResource("16_jp2ug")]
+position = Vector2(512, -640)
+
+[node name="Room14_triforce_scene" parent="World" unique_id=1958434373 instance=ExtResource("17_rm4em")]
+position = Vector2(768, -640)
+
+[node name="Room15" parent="World" unique_id=1941321288 instance=ExtResource("18_y5f30")]
+position = Vector2(0, -640)
+
+[node name="Room16" parent="World" unique_id=1924439689 instance=ExtResource("19_cu4l7")]
+position = Vector2(0, -816)
+
+[node name="Room17" parent="World" unique_id=386744599 instance=ExtResource("20_fkskf")]
+position = Vector2(-256, -816)
+
+[node name="Room18_sidescroller" parent="World" unique_id=500810925 instance=ExtResource("21_xaueb")]
+position = Vector2(-512, -816)
+
 [node name="Player" type="CharacterBody2D" parent="." unique_id=1294290349]
 z_index = 10
 position = Vector2(128, 212)
@@ -78,6 +111,7 @@ shape = SubResource("RectangleShape2D_player")
 
 [node name="HudLayer" type="CanvasLayer" parent="." unique_id=397451271]
 layer = 10
+script = ExtResource("15_hud_controller")
 
 [node name="Hud" type="Sprite2D" parent="HudLayer" unique_id=1189384732]
 z_index = 100

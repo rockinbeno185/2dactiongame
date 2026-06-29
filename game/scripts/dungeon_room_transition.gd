@@ -23,6 +23,7 @@ const ROOM_ENEMY_GROUP := "room_enemy"
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
 @export var hud_path: NodePath = NodePath("HudLayer/Hud")
+@export var hud_layer_path: NodePath = NodePath("HudLayer")
 @export var intro_wipe_path: NodePath = NodePath("IntroWipe")
 @export var play_start_intro := true
 @export var intro_black_hold_duration := 5.0
@@ -35,6 +36,7 @@ const ROOM_ENEMY_GROUP := "room_enemy"
 @onready var world: Node2D = get_node(world_path)
 @onready var player = get_node(player_path)
 @onready var hud: CanvasItem = get_node_or_null(hud_path) as CanvasItem
+@onready var hud_layer: CanvasLayer = get_node_or_null(hud_layer_path) as CanvasLayer
 @onready var intro_wipe: Node2D = get_node_or_null(intro_wipe_path) as Node2D
 @onready var player_collision: CollisionShape2D = player.get_node_or_null("CollisionShape2D")
 
@@ -58,6 +60,7 @@ func _ready() -> void:
 		_set_intro_wipe_visible(false)
 		player.visible = true
 		player.set_controls_enabled(true)
+		_set_hud_dynamic_visible(true)
 		_set_player_collision_enabled(true)
 		_reveal_current_room_enemies()
 
@@ -171,6 +174,7 @@ func _begin_start_intro() -> void:
 	player.set_scripted_walk_direction(Vector2.ZERO)
 	_set_player_collision_enabled(false)
 	_set_hud_visible(false)
+	_set_hud_dynamic_visible(false)
 	_set_intro_wipe_visible(true)
 	_set_intro_cover_hud(true)
 	_set_intro_reveal_width(0.0)
@@ -195,6 +199,7 @@ func _run_start_intro() -> void:
 
 	player.set_scripted_walk_direction(Vector2.ZERO)
 	player.set_controls_enabled(true)
+	_set_hud_dynamic_visible(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
 	_reveal_current_room_enemies()
@@ -243,6 +248,11 @@ func _set_player_collision_enabled(is_enabled: bool) -> void:
 func _set_hud_visible(is_visible: bool) -> void:
 	if hud != null:
 		hud.visible = is_visible
+
+
+func _set_hud_dynamic_visible(is_visible: bool) -> void:
+	if hud_layer != null and hud_layer.has_method("set_dynamic_visible"):
+		hud_layer.set_dynamic_visible(is_visible)
 
 
 func _set_intro_wipe_visible(is_visible: bool) -> void:

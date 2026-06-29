@@ -36,6 +36,7 @@ enum EnemyState {
 @export var stay_inside_room_bounds := true
 @export var room_bounds := Rect2(Vector2(32.0, 32.0), Vector2(192.0, 120.0))
 @export var room_edge_padding := 8.0
+@export var contact_damage_halves := 1
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -108,6 +109,18 @@ func can_be_hit_by_player_attack() -> bool:
 
 func get_player_attack_hurt_rect() -> Rect2:
 	return Rect2(global_position - Vector2(8.0, 8.0), Vector2(16.0, 16.0))
+
+
+func can_damage_player() -> bool:
+	return can_be_hit_by_player_attack()
+
+
+func get_player_contact_rect() -> Rect2:
+	return get_player_attack_hurt_rect()
+
+
+func get_player_contact_damage_halves() -> int:
+	return contact_damage_halves
 
 
 func receive_player_attack(_attacker: Node) -> void:

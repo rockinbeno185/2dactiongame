@@ -13,3 +13,6 @@ Current local enemy placeholders:
 Current local player placeholders:
 
 - `woodsword_attack_sprites.png` - temporary directional sword-attack study sprite sheet.
+- `hud_sword.png` - temporary equipped sword HUD icon.
+- `hearts_hp.png` - temporary empty/half/full heart HUD sprite sheet.
+- `hud_numbers.png` - temporary HUD counter digit sprite sheet.

@@ -16,7 +16,8 @@ Current enemy:
 - It exposes a simple `16x16` hurt rectangle for player sword attacks.
 - One sword hit makes it stop, play the four-frame non-boss enemy death animation, and disappear.
 - It returns to its placed spawn point and plays the appear sequence again whenever the player leaves and later re-enters the room.
-- It still has no contact damage, health beyond the one-hit rule, targeting, or player hurt behavior yet.
+- It deals `1/2` heart of contact damage when it touches the player.
+- It still has no targeting, knockback, or special attack behavior yet.
 
 Room placement workflow:
 
