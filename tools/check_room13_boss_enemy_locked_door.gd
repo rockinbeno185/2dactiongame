@@ -1,18 +1,10 @@
 extends SceneTree
 
-class FakeBossEnemy:
-	extends Node
-
-	var defeated := false
-
-	func is_defeated() -> bool:
-		return defeated
-
-
 const DUNGEON_SCENE_PATH := "res://scenes/dungeon_test.tscn"
 const ROOM13_PATH := "World/Room13_boss_scene"
 const BOSS_DOOR_PATH := "World/Room13_boss_scene/Room/Blockers/LockedEastBossDoor"
 const ENEMY_CONTAINER_PATH := "World/Room13_boss_scene/Room/Enemies"
+const AQUAMENTUS_PATH := "World/Room13_boss_scene/Room/Enemies/Aquamentus"
 const BOSS_BLOCKER_ID := "room_13_boss_east_enemy_lock_door"
 const FRAME_LIMIT := 120
 const EXPECTED_REGIONS := {
@@ -34,29 +26,33 @@ func _initialize() -> void:
 	var room13 := dungeon.get_node(ROOM13_PATH)
 	var door := dungeon.get_node(BOSS_DOOR_PATH)
 	var enemy_container := dungeon.get_node(ENEMY_CONTAINER_PATH)
+	var aquamentus := dungeon.get_node_or_null(AQUAMENTUS_PATH)
 
 	if not _check_boss_door_setup(room13, door):
 		_fail(dungeon, "Room 13 boss door setup is wrong.")
 		return
+	if aquamentus == null:
+		_fail(dungeon, "Room 13 is missing its Aquamentus boss enemy.")
+		return
+	if aquamentus.get_parent() != enemy_container:
+		_fail(dungeon, "Aquamentus should be inside Room 13's enemy container.")
+		return
+	if not aquamentus.scene_file_path.ends_with("aquamentus.tscn"):
+		_fail(dungeon, "Aquamentus should instance the reusable boss scene.")
+		return
 
 	await _wait_for_frames(5)
-	if not _check_closed(door, "Room 13 boss door with no boss enemy"):
-		_fail(dungeon, "Room 13 boss door opened while the boss enemy is not present.")
-		return
-
-	var fake_boss := FakeBossEnemy.new()
-	fake_boss.name = "FakeBossEnemy"
-	enemy_container.add_child(fake_boss)
-	await process_frame
-	await process_frame
-
 	if not _check_closed(door, "Room 13 boss door before boss defeat"):
-		_fail(dungeon, "Room 13 boss door opened before the boss was defeated.")
+		_fail(dungeon, "Room 13 boss door opened before Aquamentus was defeated.")
 		return
 
-	fake_boss.defeated = true
+	aquamentus.set("death_frame_duration", 0.01)
+	aquamentus.call("appear")
+	await _wait_for_frames(2)
+
+	aquamentus.call("receive_player_attack", null, 99)
 	if not await _wait_for_door_open(door):
-		_fail(dungeon, "Room 13 boss door did not open after the boss was defeated.")
+		_fail(dungeon, "Room 13 boss door did not open after Aquamentus was defeated.")
 		return
 
 	if bool(dungeon_state.call("is_blocker_open", BOSS_BLOCKER_ID)):

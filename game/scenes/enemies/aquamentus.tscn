@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/aquamentus_enemy.gd" id="1_aquamentus_script"]
+
+[node name="Aquamentus" type="Node2D"]
+z_index = 11
+script = ExtResource("1_aquamentus_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
