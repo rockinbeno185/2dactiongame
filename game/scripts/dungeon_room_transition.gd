@@ -21,6 +21,7 @@ const ROOM_GRID_TOLERANCE := 0.5
 const DUNGEON_ENTRY_START := Vector2(128.0, HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN)
 const DUNGEON_ENTRY_END := Vector2(128.0, 212.0)
 const ROOM_ENEMY_GROUP := "room_enemy"
+const ENEMY_LOOT_DROP_GROUP := "enemy_loot_drop"
 const DUNGEON_CONTROLLER_GROUP := "dungeon_controller"
 const GAME_OVER_MAP_EFFECT_Z_INDEX := 25
 const GAME_OVER_PLAYER_Z_INDEX := 30
@@ -283,6 +284,7 @@ func _begin_room_transition(direction: Vector2i) -> void:
 
 	transitioning = true
 	_hide_all_room_enemies()
+	_hide_all_transient_room_drops()
 	_run_room_transition(direction)
 
 
@@ -366,6 +368,7 @@ func _begin_stair_transition_to_sidescroller() -> void:
 
 func _run_stair_transition_to_sidescroller() -> void:
 	_hide_all_room_enemies()
+	_hide_all_transient_room_drops()
 	_set_player_collision_enabled(false)
 	player.set_controls_enabled(false)
 	player.visible = false
@@ -399,6 +402,7 @@ func _begin_stair_transition_to_room17() -> void:
 
 func _run_stair_transition_to_room17() -> void:
 	_hide_all_room_enemies()
+	_hide_all_transient_room_drops()
 	_set_player_collision_enabled(false)
 	player.set_controls_enabled(false)
 	player.set_scripted_walk_direction(Vector2.UP)
@@ -429,6 +433,7 @@ func begin_wallmaster_reset() -> void:
 
 func _run_wallmaster_reset() -> void:
 	_hide_all_room_enemies()
+	_hide_all_transient_room_drops()
 	_clear_gameplay_nodes_for_game_over()
 	_set_player_collision_enabled(false)
 	if player.has_method("set_controls_enabled"):
@@ -841,6 +846,7 @@ func _clear_gameplay_nodes_for_game_over() -> void:
 		"player_sword_beam",
 		"player_arrow",
 		"placed_bomb",
+		ENEMY_LOOT_DROP_GROUP,
 	]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			if node is Node:
@@ -965,6 +971,20 @@ func _hide_all_room_enemies() -> void:
 			(enemy as CanvasItem).visible = false
 
 
+func _hide_all_transient_room_drops() -> void:
+	for drop in get_tree().get_nodes_in_group(ENEMY_LOOT_DROP_GROUP):
+		if drop.has_method("set_room_active"):
+			drop.call("set_room_active", false)
+		elif drop is CanvasItem:
+			(drop as CanvasItem).visible = false
+
+
+func _clear_transient_room_drops() -> void:
+	for drop in get_tree().get_nodes_in_group(ENEMY_LOOT_DROP_GROUP):
+		if drop is Node:
+			(drop as Node).queue_free()
+
+
 func _reveal_current_room_enemies() -> void:
 	if game_over_active:
 		return
@@ -981,6 +1001,23 @@ func _reveal_current_room_enemies() -> void:
 			enemy.appear()
 		elif enemy is CanvasItem:
 			(enemy as CanvasItem).visible = true
+
+	_reveal_current_room_drops()
+
+
+func _reveal_current_room_drops() -> void:
+	var current_room := _get_current_room_node()
+	if current_room == null:
+		return
+
+	for drop in get_tree().get_nodes_in_group(ENEMY_LOOT_DROP_GROUP):
+		if not _node_is_descendant_of(drop, current_room):
+			continue
+
+		if drop.has_method("set_room_active"):
+			drop.call("set_room_active", true)
+		elif drop is CanvasItem:
+			(drop as CanvasItem).visible = true
 
 
 func _get_current_room_node() -> Node:

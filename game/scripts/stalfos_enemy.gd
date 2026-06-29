@@ -6,6 +6,8 @@ const APPEAR_TEXTURE := preload("res://assets/placeholders/enemy_appear_placehol
 const DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
 const KEY_TEXTURE := preload("res://assets/placeholders/key_pickup_placeholder.png")
 const SMALL_KEY_PICKUP_SCENE := preload("res://scenes/pickups/small_key_pickup.tscn")
+const ENEMY_DROP_TABLE := preload("res://scripts/enemy_drop_table.gd")
+const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const FRAME_SIZE := Vector2i(16, 16)
 const FRAME_STEP_X := 17
 const FRAME_COUNT := 2
@@ -21,6 +23,19 @@ const CARDINAL_DIRECTIONS := [
 	Vector2.UP,
 	Vector2.DOWN,
 ]
+const DAMAGE_PALETTE_PHASE_COUNT := 4
+const DAMAGE_GRAY_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_GRAY_ORANGE := Color(188.0 / 255.0, 188.0 / 255.0, 188.0 / 255.0)
+const DAMAGE_GRAY_GREEN := Color(116.0 / 255.0, 116.0 / 255.0, 116.0 / 255.0)
+const DAMAGE_CYAN_BROWN := Color(0.0, 232.0 / 255.0, 216.0 / 255.0)
+const DAMAGE_CYAN_ORANGE := Color(0.0, 128.0 / 255.0, 136.0 / 255.0)
+const DAMAGE_CYAN_GREEN := Color(24.0 / 255.0, 60.0 / 255.0, 92.0 / 255.0)
+const DAMAGE_ORANGE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_ORANGE_ORANGE := Color(252.0 / 255.0, 152.0 / 255.0, 56.0 / 255.0)
+const DAMAGE_ORANGE_GREEN := Color(216.0 / 255.0, 40.0 / 255.0, 0.0)
+const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
 
 enum EnemyState {
 	HIDDEN,
@@ -42,8 +57,11 @@ enum EnemyState {
 @export var knockback_distance := 18.0
 @export var knockback_duration := 0.14
 @export var knockback_stun_duration := 0.2
+@export var hit_invincibility_duration := 0.25
+@export var damage_palette_frame_duration := 0.06
 @export var holds_key := false
 @export var held_key_offset := Vector2.ZERO
+@export var random_drops_enabled := true
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -64,6 +82,10 @@ var held_key_sprite: Sprite2D
 var key_dropped := false
 var key_reward_claimed := false
 var dropped_key_pickup: Node
+var hit_invincibility_time_remaining := 0.0
+var damage_palette_time := 0.0
+var damage_palette_phase := -1
+var damage_palette_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -75,6 +97,7 @@ func _ready() -> void:
 	collision_mask = 1
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
+	_setup_damage_palette_material()
 	_setup_held_key_sprite()
 	start_hidden()
 
@@ -87,6 +110,7 @@ func start_hidden() -> void:
 	decision_time_remaining = 0.0
 	appear_time = 0.0
 	walk_time = 0.0
+	_reset_damage_palette()
 	visible = false
 	_set_held_key_visible(false)
 	_set_collision_enabled(false)
@@ -108,6 +132,8 @@ func appear() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_damage_palette(delta)
+
 	match state:
 		EnemyState.APPEARING:
 			_update_appearing(delta)
@@ -120,10 +146,14 @@ func _physics_process(delta: float) -> void:
 
 
 func can_be_hit_by_player_attack() -> bool:
-	return visible and (
-		state == EnemyState.APPEARING
-		or state == EnemyState.WALKING
-		or state == EnemyState.KNOCKBACK
+	return (
+		visible
+		and hit_invincibility_time_remaining <= 0.0
+		and (
+			state == EnemyState.APPEARING
+			or state == EnemyState.WALKING
+			or state == EnemyState.KNOCKBACK
+		)
 	)
 
 
@@ -152,6 +182,7 @@ func receive_player_attack(attacker: Node, damage_units := 1) -> void:
 		_enter_dying()
 		return
 
+	_start_hit_invincibility()
 	_enter_knockback(_get_knockback_direction(attacker))
 
 
@@ -236,6 +267,7 @@ func _enter_dying() -> void:
 	move_direction = Vector2.ZERO
 	death_time = 0.0
 	_drop_held_key()
+	_reset_damage_palette()
 	_set_collision_enabled(false)
 	_set_death_sprite_frame(0)
 
@@ -256,6 +288,7 @@ func _enter_dead() -> void:
 	visible = false
 	_set_collision_enabled(false)
 	set_physics_process(false)
+	_spawn_random_drop()
 
 
 func _pick_new_direction(avoid_current_direction: bool) -> void:
@@ -337,6 +370,71 @@ func _set_death_sprite_frame(frame_index: int) -> void:
 	)
 
 
+func _setup_damage_palette_material() -> void:
+	damage_palette_material = ShaderMaterial.new()
+	damage_palette_material.shader = DAMAGE_PALETTE_SHADER
+	sprite.material = damage_palette_material
+	_set_damage_palette_phase(-1)
+
+
+func _start_hit_invincibility() -> void:
+	hit_invincibility_time_remaining = maxf(hit_invincibility_duration, 0.0)
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(0)
+
+
+func _reset_damage_palette() -> void:
+	hit_invincibility_time_remaining = 0.0
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(-1)
+
+
+func _update_damage_palette(delta: float) -> void:
+	if hit_invincibility_time_remaining <= 0.0:
+		if damage_palette_phase != -1:
+			damage_palette_time = 0.0
+			_set_damage_palette_phase(-1)
+		return
+
+	hit_invincibility_time_remaining = maxf(hit_invincibility_time_remaining - delta, 0.0)
+	if hit_invincibility_time_remaining <= 0.0:
+		damage_palette_time = 0.0
+		_set_damage_palette_phase(-1)
+		return
+
+	damage_palette_time += delta
+	var frame_duration := maxf(damage_palette_frame_duration, 0.001)
+	var phase_index := int(damage_palette_time / frame_duration) % DAMAGE_PALETTE_PHASE_COUNT
+	_set_damage_palette_phase(phase_index)
+
+
+func _set_damage_palette_phase(phase_index: int) -> void:
+	if damage_palette_material == null or damage_palette_phase == phase_index:
+		return
+
+	damage_palette_phase = phase_index
+	if phase_index < 0:
+		damage_palette_material.set_shader_parameter("enabled", false)
+		return
+
+	damage_palette_material.set_shader_parameter("enabled", true)
+	match phase_index:
+		0:
+			_apply_damage_palette_colors(DAMAGE_GRAY_BROWN, DAMAGE_GRAY_ORANGE, DAMAGE_GRAY_GREEN)
+		1:
+			_apply_damage_palette_colors(DAMAGE_CYAN_BROWN, DAMAGE_CYAN_ORANGE, DAMAGE_CYAN_GREEN)
+		2:
+			_apply_damage_palette_colors(DAMAGE_ORANGE_BROWN, DAMAGE_ORANGE_ORANGE, DAMAGE_ORANGE_GREEN)
+		_:
+			_apply_damage_palette_colors(DAMAGE_BLUE_BROWN, DAMAGE_BLUE_ORANGE, DAMAGE_BLUE_GREEN)
+
+
+func _apply_damage_palette_colors(brown_color: Color, orange_color: Color, green_color: Color) -> void:
+	damage_palette_material.set_shader_parameter("brown_color", brown_color)
+	damage_palette_material.set_shader_parameter("orange_color", orange_color)
+	damage_palette_material.set_shader_parameter("green_color", green_color)
+
+
 func _setup_held_key_sprite() -> void:
 	held_key_sprite = Sprite2D.new()
 	held_key_sprite.name = "HeldKey"
@@ -385,6 +483,13 @@ func _drop_held_key() -> void:
 func _on_held_key_picked_up() -> void:
 	key_reward_claimed = true
 	dropped_key_pickup = null
+
+
+func _spawn_random_drop() -> void:
+	if not random_drops_enabled:
+		return
+
+	ENEMY_DROP_TABLE.spawn_random_drop(self, "Stalfos")
 
 
 func _get_key_drop_parent() -> Node:

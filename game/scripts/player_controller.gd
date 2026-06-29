@@ -323,6 +323,26 @@ func add_heart_container(container_halves := 2, should_heal := true) -> bool:
 	return true
 
 
+func heal_halves(healing_halves := 2) -> bool:
+	if death_sequence_active or wallmaster_capture_active:
+		return false
+	if healing_halves <= 0:
+		return false
+
+	health_halves = mini(health_halves + healing_halves, max_health_halves)
+	health_changed.emit(health_halves, max_health_halves)
+	return true
+
+
+func restore_full_health() -> bool:
+	if death_sequence_active or wallmaster_capture_active:
+		return false
+
+	health_halves = max_health_halves
+	health_changed.emit(health_halves, max_health_halves)
+	return true
+
+
 func has_full_health() -> bool:
 	return health_halves == max_health_halves
 

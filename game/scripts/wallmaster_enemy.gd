@@ -7,6 +7,7 @@ signal capture_finished(wallmaster: Node)
 const ROOM_ENEMY_GROUP := "room_enemy"
 const WALLMASTER_TEXTURE := preload("res://assets/placeholders/wallmaster.png")
 const DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
+const ENEMY_DROP_TABLE := preload("res://scripts/enemy_drop_table.gd")
 const FRAME_SIZE := Vector2i(16, 16)
 const FRAME_STEP_X := 17
 const FRAME_COUNT := 2
@@ -38,6 +39,7 @@ enum EnemyState {
 @export var knockback_stun_duration := 0.12
 @export var capture_speed := 112.0
 @export var capture_clear_y := -24.0
+@export var random_drops_enabled := true
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -290,6 +292,7 @@ func _enter_dead() -> void:
 	remove_from_group(ROOM_ENEMY_GROUP)
 	_set_collision_enabled(false)
 	set_physics_process(false)
+	_spawn_random_drop()
 	defeated.emit(self)
 
 
@@ -318,6 +321,13 @@ func _update_capturing(delta: float) -> void:
 
 func _update_distance_from_wall() -> void:
 	distance_from_wall = (position - wall_start_position).dot(outward_direction)
+
+
+func _spawn_random_drop() -> void:
+	if not random_drops_enabled:
+		return
+
+	ENEMY_DROP_TABLE.spawn_random_drop(self, "Wallmaster")
 
 
 func _update_hand_animation(delta: float) -> void:

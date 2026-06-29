@@ -73,6 +73,19 @@ func _check_aquamentus_behavior() -> bool:
 		return _fail(boss, "Aquamentus should not be knocked back by sword hits.")
 	if int(boss.get("state")) != SHUFFLING_STATE:
 		return _fail(boss, "Aquamentus should keep shuffling after a nonlethal sword hit.")
+	if float(boss.get("hit_invincibility_time_remaining")) <= 0.0:
+		return _fail(boss, "Aquamentus should briefly become invincible after a nonlethal hit.")
+	if bool(boss.call("can_be_hit_by_player_attack")):
+		return _fail(boss, "Aquamentus should reject hits during the damage color cycle.")
+
+	boss.call("receive_player_attack", null, 1)
+	if int(boss.get("health_units_remaining")) != 5:
+		return _fail(boss, "Aquamentus should ignore hits during the damage color cycle.")
+
+	await _wait_for_hit_invincibility_clear(boss)
+	boss.call("receive_player_attack", null, 1)
+	if int(boss.get("health_units_remaining")) != 4:
+		return _fail(boss, "Aquamentus should accept hits again after the color cycle ends.")
 
 	boss.set("attack_interval", 0.0)
 	boss.set("attack_time_remaining", 0.0)
@@ -294,6 +307,13 @@ func _wait_for_state(node: Node, expected_state: int) -> bool:
 		frame_limit -= 1
 
 	return false
+
+
+func _wait_for_hit_invincibility_clear(enemy: Node) -> void:
+	var frame_limit := FRAME_LIMIT
+	while float(enemy.get("hit_invincibility_time_remaining")) > 0.0 and frame_limit > 0:
+		await process_frame
+		frame_limit -= 1
 
 
 func _wait_for_door_open(door: Node) -> bool:

@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_loot_pickup.gd" id="1_loot_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_loot_pickup"]
+size = Vector2(14, 14)
+
+[node name="EnemyLootPickup" type="Area2D"]
+visible = false
+z_index = 12
+monitoring = false
+script = ExtResource("1_loot_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_loot_pickup")

@@ -90,6 +90,17 @@ func _check_room_key_holder(dungeon: Node, room_coords: Vector2i, numbered_names
 	if _find_active_key_pickup(room) != null:
 		_fail(dungeon, "Stalfos key should not drop before the Stalfos is defeated.")
 		return false
+	if float(holder.get("hit_invincibility_time_remaining")) <= 0.0:
+		_fail(dungeon, "Held-key Stalfos should briefly become invincible after a nonlethal hit.")
+		return false
+
+	holder.call("receive_player_attack", null, 1)
+	await physics_frame
+	if int(holder.get("health_units_remaining")) != 1:
+		_fail(dungeon, "Held-key Stalfos should ignore hits during the damage color cycle.")
+		return false
+
+	await _wait_for_hit_invincibility_clear(holder)
 
 	holder.call("receive_player_attack", null, 1)
 	await process_frame
@@ -119,6 +130,13 @@ func _check_room_key_holder(dungeon: Node, room_coords: Vector2i, numbered_names
 		return false
 
 	return true
+
+
+func _wait_for_hit_invincibility_clear(enemy: Node) -> void:
+	var frame_limit := FRAME_LIMIT
+	while float(enemy.get("hit_invincibility_time_remaining")) > 0.0 and frame_limit > 0:
+		await physics_frame
+		frame_limit -= 1
 
 
 func _wait_for_stalfos_walking(stalfos: Node) -> bool:

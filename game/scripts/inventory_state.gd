@@ -8,6 +8,7 @@ signal secondary_items_changed(has_bow: bool)
 var rupees := 0
 var bombs := 0
 var keys := 0
+var max_bombs := 16
 var has_dungeon_map := false
 var has_dungeon_compass := false
 var has_bow := false
@@ -20,6 +21,10 @@ func get_rupees() -> int:
 
 func get_bombs() -> int:
 	return bombs
+
+
+func get_max_bombs() -> int:
+	return max_bombs
 
 
 func get_keys() -> int:
@@ -44,7 +49,7 @@ func get_has_bow() -> bool:
 
 func set_counts(new_rupees: int, new_bombs: int, new_keys: int) -> void:
 	rupees = maxi(new_rupees, 0)
-	bombs = maxi(new_bombs, 0)
+	bombs = clampi(new_bombs, 0, max_bombs)
 	keys = maxi(new_keys, 0)
 	_emit_counters_changed()
 
@@ -68,7 +73,7 @@ func spend_rupees(amount := 1) -> bool:
 
 
 func add_bombs(amount: int) -> void:
-	bombs = maxi(bombs + amount, 0)
+	bombs = clampi(bombs + amount, 0, max_bombs)
 	_emit_counters_changed()
 
 

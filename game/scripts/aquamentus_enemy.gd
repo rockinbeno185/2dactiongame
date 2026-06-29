@@ -6,6 +6,7 @@ const APPEAR_TEXTURE := preload("res://assets/placeholders/enemy_appear_placehol
 const DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
 const FIREBALL_SCRIPT := preload("res://scripts/aquamentus_fireball.gd")
 const HEART_CONTAINER_PICKUP_SCENE := preload("res://scenes/pickups/heart_container_pickup.tscn")
+const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const BOSS_FRAME_SIZE := Vector2i(24, 32)
 const BOSS_FRAME_STEP_X := 25
 const MOVE_FRAMES := [0, 1]
@@ -21,6 +22,19 @@ const FIREBALL_DIRECTIONS := [
 	Vector2.LEFT,
 	Vector2(-0.912, 0.410),
 ]
+const DAMAGE_PALETTE_PHASE_COUNT := 4
+const DAMAGE_GRAY_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_GRAY_ORANGE := Color(188.0 / 255.0, 188.0 / 255.0, 188.0 / 255.0)
+const DAMAGE_GRAY_GREEN := Color(116.0 / 255.0, 116.0 / 255.0, 116.0 / 255.0)
+const DAMAGE_CYAN_BROWN := Color(0.0, 232.0 / 255.0, 216.0 / 255.0)
+const DAMAGE_CYAN_ORANGE := Color(0.0, 128.0 / 255.0, 136.0 / 255.0)
+const DAMAGE_CYAN_GREEN := Color(24.0 / 255.0, 60.0 / 255.0, 92.0 / 255.0)
+const DAMAGE_ORANGE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_ORANGE_ORANGE := Color(252.0 / 255.0, 152.0 / 255.0, 56.0 / 255.0)
+const DAMAGE_ORANGE_GREEN := Color(216.0 / 255.0, 40.0 / 255.0, 0.0)
+const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
 
 enum BossState {
 	HIDDEN,
@@ -41,6 +55,8 @@ enum BossState {
 @export var attack_interval := 2.5
 @export var attack_pause_duration := 0.42
 @export var fireball_speed := 84.0
+@export var hit_invincibility_duration := 0.25
+@export var damage_palette_frame_duration := 0.06
 @export var contact_damage_halves := 1
 @export var health_units := 6
 @export var head_hurt_rect := Rect2(Vector2(-16.0, -16.0), Vector2(17.0, 17.0))
@@ -65,6 +81,10 @@ var death_time := 0.0
 var health_units_remaining := 6
 var active_fireballs: Array[Node] = []
 var heart_container_spawned := false
+var hit_invincibility_time_remaining := 0.0
+var damage_palette_time := 0.0
+var damage_palette_phase := -1
+var damage_palette_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -74,6 +94,7 @@ func _ready() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.centered = true
 	sprite.region_enabled = true
+	_setup_damage_palette_material()
 	start_hidden()
 
 
@@ -89,6 +110,7 @@ func start_hidden() -> void:
 	animation_time = 0.0
 	appear_time = 0.0
 	death_time = 0.0
+	_reset_damage_palette()
 	heart_container_spawned = false
 	visible = false
 	set_process(false)
@@ -108,6 +130,8 @@ func appear() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_damage_palette(delta)
+
 	match state:
 		BossState.APPEARING:
 			_update_appearing(delta)
@@ -120,10 +144,14 @@ func _process(delta: float) -> void:
 
 
 func can_be_hit_by_player_attack() -> bool:
-	return visible and (
-		state == BossState.APPEARING
-		or state == BossState.SHUFFLING
-		or state == BossState.ATTACKING
+	return (
+		visible
+		and hit_invincibility_time_remaining <= 0.0
+		and (
+			state == BossState.APPEARING
+			or state == BossState.SHUFFLING
+			or state == BossState.ATTACKING
+		)
 	)
 
 
@@ -132,7 +160,11 @@ func get_player_attack_hurt_rect() -> Rect2:
 
 
 func can_damage_player() -> bool:
-	return can_be_hit_by_player_attack()
+	return visible and (
+		state == BossState.APPEARING
+		or state == BossState.SHUFFLING
+		or state == BossState.ATTACKING
+	)
 
 
 func get_player_contact_rect() -> Rect2:
@@ -150,6 +182,9 @@ func receive_player_attack(_attacker: Node, damage_units := 1) -> void:
 	health_units_remaining = maxi(health_units_remaining - maxi(damage_units, 1), 0)
 	if health_units_remaining <= 0:
 		_enter_dying()
+		return
+
+	_start_hit_invincibility()
 
 
 func is_defeated() -> bool:
@@ -233,6 +268,7 @@ func _enter_dying() -> void:
 	_clear_fireballs()
 	state = BossState.DYING
 	death_time = 0.0
+	_reset_damage_palette()
 	_set_death_sprite_frame(0)
 
 
@@ -323,6 +359,71 @@ func _clear_fireballs() -> void:
 			fireball.queue_free()
 
 	active_fireballs.clear()
+
+
+func _setup_damage_palette_material() -> void:
+	damage_palette_material = ShaderMaterial.new()
+	damage_palette_material.shader = DAMAGE_PALETTE_SHADER
+	sprite.material = damage_palette_material
+	_set_damage_palette_phase(-1)
+
+
+func _start_hit_invincibility() -> void:
+	hit_invincibility_time_remaining = maxf(hit_invincibility_duration, 0.0)
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(0)
+
+
+func _reset_damage_palette() -> void:
+	hit_invincibility_time_remaining = 0.0
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(-1)
+
+
+func _update_damage_palette(delta: float) -> void:
+	if hit_invincibility_time_remaining <= 0.0:
+		if damage_palette_phase != -1:
+			damage_palette_time = 0.0
+			_set_damage_palette_phase(-1)
+		return
+
+	hit_invincibility_time_remaining = maxf(hit_invincibility_time_remaining - delta, 0.0)
+	if hit_invincibility_time_remaining <= 0.0:
+		damage_palette_time = 0.0
+		_set_damage_palette_phase(-1)
+		return
+
+	damage_palette_time += delta
+	var frame_duration := maxf(damage_palette_frame_duration, 0.001)
+	var phase_index := int(damage_palette_time / frame_duration) % DAMAGE_PALETTE_PHASE_COUNT
+	_set_damage_palette_phase(phase_index)
+
+
+func _set_damage_palette_phase(phase_index: int) -> void:
+	if damage_palette_material == null or damage_palette_phase == phase_index:
+		return
+
+	damage_palette_phase = phase_index
+	if phase_index < 0:
+		damage_palette_material.set_shader_parameter("enabled", false)
+		return
+
+	damage_palette_material.set_shader_parameter("enabled", true)
+	match phase_index:
+		0:
+			_apply_damage_palette_colors(DAMAGE_GRAY_BROWN, DAMAGE_GRAY_ORANGE, DAMAGE_GRAY_GREEN)
+		1:
+			_apply_damage_palette_colors(DAMAGE_CYAN_BROWN, DAMAGE_CYAN_ORANGE, DAMAGE_CYAN_GREEN)
+		2:
+			_apply_damage_palette_colors(DAMAGE_ORANGE_BROWN, DAMAGE_ORANGE_ORANGE, DAMAGE_ORANGE_GREEN)
+		_:
+			_apply_damage_palette_colors(DAMAGE_BLUE_BROWN, DAMAGE_BLUE_ORANGE, DAMAGE_BLUE_GREEN)
+
+
+func _apply_damage_palette_colors(brown_color: Color, orange_color: Color, green_color: Color) -> void:
+	damage_palette_material.set_shader_parameter("brown_color", brown_color)
+	damage_palette_material.set_shader_parameter("orange_color", orange_color)
+	damage_palette_material.set_shader_parameter("green_color", green_color)
 
 
 func _update_frame_sequence(delta: float, frame_indices: Array) -> void:

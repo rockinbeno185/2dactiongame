@@ -237,12 +237,24 @@ func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:
 		return _fail(goriya, "Goriya should have 2 HP after one sword hit.")
 	if bool(goriya.call("is_defeated")):
 		return _fail(goriya, "Goriya should survive the first sword hit.")
+	if float(goriya.get("hit_invincibility_time_remaining")) <= 0.0:
+		return _fail(goriya, "Goriya should briefly become invincible after a nonlethal hit.")
+	if bool(goriya.call("can_be_hit_by_player_attack")):
+		return _fail(goriya, "Goriya should reject hits during the damage color cycle.")
+
+	goriya.call("receive_player_attack", null, 1)
+	if int(goriya.get("health_units_remaining")) != 2:
+		return _fail(goriya, "Goriya should ignore hits during the damage color cycle.")
+
+	await _wait_for_hit_invincibility_clear(goriya)
 
 	goriya.call("receive_player_attack", null, 1)
 	if int(goriya.get("health_units_remaining")) != 1:
 		return _fail(goriya, "Goriya should have 1 HP after two sword hits.")
 	if bool(goriya.call("is_defeated")):
 		return _fail(goriya, "Goriya should survive the second sword hit.")
+
+	await _wait_for_hit_invincibility_clear(goriya)
 
 	goriya.set("state", ATTACKING_STATE)
 	goriya.call("_spawn_boomerang")
@@ -264,6 +276,13 @@ func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:
 		return _fail(goriya, "Goriya should die after exactly three weapon hits.")
 
 	return true
+
+
+func _wait_for_hit_invincibility_clear(enemy: Node) -> void:
+	var frame_limit := FRAME_LIMIT
+	while float(enemy.get("hit_invincibility_time_remaining")) > 0.0 and frame_limit > 0:
+		await physics_frame
+		frame_limit -= 1
 
 
 func _wait_for_state(enemy: Node, expected_state: int) -> bool:

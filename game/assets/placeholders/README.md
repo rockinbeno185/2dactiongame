@@ -14,6 +14,7 @@ Current local enemy placeholders:
 - `blade_trap_placeholder.png` - temporary static 16 x 16 Blade Trap study sprite.
 - `aquamentus_placeholder.png` - temporary private Aquamentus boss and fireball study sprite sheet.
 - `heart_container_placeholder.png` - temporary private boss heart-container reward sprite.
+- `dropitems.png` - temporary private random enemy loot drop sprite sheet.
 - `enemy_appear_placeholder.png` - temporary three-frame enemy poof study sprite.
 - `enemy_death.png` - temporary four-frame non-boss enemy death sprite sheet.
 

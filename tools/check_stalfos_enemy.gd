@@ -132,8 +132,14 @@ func _check_two_hit_sword_defeat(dungeon: Node, stalfos: Node2D) -> bool:
 	if int(stalfos.get("health_units_remaining")) != 1:
 		_fail(dungeon, "Stalfos should have one health unit after the first sword hit.")
 		return false
+	if float(stalfos.get("hit_invincibility_time_remaining")) <= 0.0:
+		_fail(dungeon, "Stalfos should briefly become invincible after a nonlethal hit.")
+		return false
+	if bool(stalfos.call("can_be_hit_by_player_attack")):
+		_fail(dungeon, "Stalfos should reject hits during the damage color cycle.")
+		return false
 
-	await create_timer(0.1).timeout
+	await _wait_for_hit_invincibility_clear(stalfos)
 
 	if not await _hit_stalfos_once(dungeon, player, stalfos):
 		return false
@@ -152,6 +158,13 @@ func _check_two_hit_sword_defeat(dungeon: Node, stalfos: Node2D) -> bool:
 		return false
 
 	return true
+
+
+func _wait_for_hit_invincibility_clear(enemy: Node) -> void:
+	var frame_limit := FRAME_LIMIT
+	while float(enemy.get("hit_invincibility_time_remaining")) > 0.0 and frame_limit > 0:
+		await physics_frame
+		frame_limit -= 1
 
 
 func _wait_for_stalfos_walking(stalfos: Node) -> bool:
