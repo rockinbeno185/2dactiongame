@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://1wrpw0s1pikb" path="res://scripts/dungeon_room_transition.gd" id="1_transition"]
 [ext_resource type="Script" uid="uid://bevyudgwhmdun" path="res://scripts/screen_matte.gd" id="2_matte"]
-[ext_resource type="Texture2D" uid="uid://c4r4l1a76ci5j" path="res://assets/placeholders/hud_gameplay_static.png" id="3_hud"]
+[ext_resource type="Texture2D" uid="uid://bhenh2b4mceh5" path="res://assets/placeholders/top_hud_placeholder.png" id="3_hud"]
 [ext_resource type="PackedScene" uid="uid://clt7x0w6tp3t4" path="res://scenes/first dungeon/rooms/Room_2.tscn" id="4_second"]
 [ext_resource type="PackedScene" uid="uid://bwjs8xbjdhd8b" path="res://scenes/first dungeon/rooms/Room_1.tscn" id="5_first"]
 [ext_resource type="Script" uid="uid://dgbove80vqptm" path="res://scripts/player_controller.gd" id="6_player"]

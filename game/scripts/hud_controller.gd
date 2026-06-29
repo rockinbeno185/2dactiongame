@@ -62,6 +62,7 @@ const START_MENU_SELECTOR_BLUE_RECT := Rect2(16.0, 0.0, 16.0, 16.0)
 const START_MENU_SELECTOR_FLASH_INTERVAL := 0.18
 const START_MENU_MAP_CELL_SIZE := Vector2(8.0, 8.0)
 const START_MENU_MAP_ORIGIN := Vector2(128.0, 103.0)
+const START_MENU_MARKER_OFFSET := Vector2(0.0, 2.0)
 const START_MENU_MAP_DOOR_RIGHT := 1
 const START_MENU_MAP_DOOR_LEFT := 2
 const START_MENU_MAP_DOOR_DOWN := 4
@@ -780,9 +781,10 @@ func _update_start_menu_marker(
 	marker_sprite.position = (
 		START_MENU_MAP_ORIGIN
 		+ Vector2(room_half_coord.x, room_half_coord.y) * START_MENU_MAP_CELL_SIZE
+		+ START_MENU_MARKER_OFFSET
 	)
 	marker_sprite.region_rect = Rect2(
-		Vector2((marker_base_index + room_half_coord.y % 2) * 8.0, 0.0),
+		Vector2(marker_base_index * 8.0, 0.0),
 		START_MENU_MAP_CELL_SIZE
 	)
 

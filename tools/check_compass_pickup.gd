@@ -6,8 +6,9 @@ const ROOM6_COORDS := Vector2i(1, -2)
 const ROOM6_PICKUP_POSITION := Vector2(200.0, 88.0)
 const COMPASS_TEXTURE := "res://assets/placeholders/compass.png"
 const MINIMAP_TRIFORCE_MARKER_POSITION := Vector2(64.0, 24.0)
-const START_MENU_TRIFORCE_MARKER_POSITION := Vector2(176.0, 111.0)
+const START_MENU_TRIFORCE_MARKER_POSITION := Vector2(176.0, 113.0)
 const COMPASS_RED_BOTTOM_RECT := Rect2(Vector2(24.0, 0.0), Vector2(8.0, 8.0))
+const START_MENU_COMPASS_RED_CENTERED_RECT := Rect2(Vector2(16.0, 0.0), Vector2(8.0, 8.0))
 const FRAME_LIMIT := 180
 
 
@@ -168,8 +169,8 @@ func _check_compass_markers(dungeon: Node) -> bool:
 		return _fail(dungeon, "Start-menu triforce marker should appear after collecting the compass.")
 	if start_menu_marker.position != START_MENU_TRIFORCE_MARKER_POSITION:
 		return _fail(dungeon, "Start-menu triforce marker is in the wrong position.")
-	if start_menu_marker.region_rect != COMPASS_RED_BOTTOM_RECT:
-		return _fail(dungeon, "Start-menu triforce marker should use the red bottom-half marker frame.")
+	if start_menu_marker.region_rect != START_MENU_COMPASS_RED_CENTERED_RECT:
+		return _fail(dungeon, "Start-menu triforce marker should use the centered red marker frame.")
 
 	return true
 

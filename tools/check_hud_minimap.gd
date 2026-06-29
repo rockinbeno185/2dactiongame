@@ -7,13 +7,14 @@ const MINIMAP_CELL_SIZE := Vector2(8.0, 8.0)
 const ROOM_BOTTOM_RECT := Rect2(Vector2(8.0, 0.0), MINIMAP_CELL_SIZE)
 const ROOM_BOTH_RECT := Rect2(Vector2(16.0, 0.0), MINIMAP_CELL_SIZE)
 const CURRENT_BOTTOM_RECT := Rect2(Vector2(8.0, 0.0), MINIMAP_CELL_SIZE)
+const START_MENU_CURRENT_CENTERED_RECT := Rect2(Vector2.ZERO, MINIMAP_CELL_SIZE)
 const COMPASS_RED_BOTTOM_RECT := Rect2(Vector2(24.0, 0.0), MINIMAP_CELL_SIZE)
 const COMPASS_DARK_BOTTOM_RECT := Rect2(Vector2(40.0, 0.0), MINIMAP_CELL_SIZE)
 const START_MARKER_POSITION := Vector2(40.0, 40.0)
 const SECOND_ROOM_MARKER_POSITION := Vector2(32.0, 40.0)
 const TRIFORCE_MARKER_POSITION := Vector2(64.0, 24.0)
-const START_MENU_START_MARKER_POSITION := Vector2(152.0, 143.0)
-const START_MENU_SECOND_ROOM_MARKER_POSITION := Vector2(144.0, 143.0)
+const START_MENU_START_MARKER_POSITION := Vector2(152.0, 145.0)
+const START_MENU_SECOND_ROOM_MARKER_POSITION := Vector2(144.0, 145.0)
 const VISIBLE_MAP_CELL_COUNT := 12
 const FRAME_LIMIT := 180
 
@@ -93,7 +94,7 @@ func _check_no_items(root: Node, hud_layer: CanvasLayer) -> bool:
 	passed = passed and start_menu_current_marker.visible
 	passed = passed and start_menu_current_marker.texture.resource_path == MINIMAP_MARKERS_TEXTURE
 	passed = passed and start_menu_current_marker.position == START_MENU_START_MARKER_POSITION
-	passed = passed and start_menu_current_marker.region_rect == CURRENT_BOTTOM_RECT
+	passed = passed and start_menu_current_marker.region_rect == START_MENU_CURRENT_CENTERED_RECT
 	passed = passed and _count_visible_map_cells(hud_layer) == 0
 
 	if not passed:

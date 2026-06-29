@@ -2,6 +2,7 @@ extends SceneTree
 
 const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
 const ROOM_ENEMY_GROUP := "room_enemy"
+const STATIC_HUD_PATH := "res://assets/placeholders/top_hud_placeholder.png"
 const HUD_SWORD_PATH := "res://assets/placeholders/hud_sword.png"
 const HEARTS_PATH := "res://assets/placeholders/hearts_hp.png"
 const NUMBERS_PATH := "res://assets/placeholders/hud_numbers.png"
@@ -115,13 +116,19 @@ func _initialize() -> void:
 
 
 func _check_initial_hud(root: Node, player: Node, hud_layer: CanvasLayer) -> bool:
+	var static_hud := hud_layer.get_node_or_null("Hud") as Sprite2D
 	var sword := hud_layer.get_node_or_null("AButtonSword") as Sprite2D
+	if static_hud == null:
+		_fail(root, "Static HUD strip was not found.")
+		return false
 	if sword == null:
 		_fail(root, "HUD sword sprite was not created.")
 		return false
 
 	var passed := int(player.call("get_health_halves")) == 6
 	passed = passed and int(player.call("get_max_health_halves")) == 6
+	passed = passed and static_hud.texture != null
+	passed = passed and static_hud.texture.resource_path == STATIC_HUD_PATH
 	passed = passed and sword.texture != null
 	passed = passed and sword.texture.resource_path == HUD_SWORD_PATH
 	passed = passed and sword.position == Vector2(152.0, 32.0)

@@ -7,10 +7,10 @@ const START_MENU_ROOT_POSITION := Vector2(0.0, -176.0)
 const START_MENU_MAP_ROOM_TEXTURE := "res://assets/placeholders/hud_start_menu_map_room.png"
 const START_ROOM_MAP_CELL := NodePath("StartMenuMapCell3_5")
 const START_ROOM_DOOR_RECT := Rect2(Vector2(88.0, 0.0), Vector2(8.0, 8.0))
-const START_MENU_CURRENT_MARKER_POSITION := Vector2(152.0, 143.0)
-const START_MENU_TRIFORCE_MARKER_POSITION := Vector2(176.0, 111.0)
-const CURRENT_BOTTOM_RECT := Rect2(Vector2(8.0, 0.0), Vector2(8.0, 8.0))
-const COMPASS_RED_BOTTOM_RECT := Rect2(Vector2(24.0, 0.0), Vector2(8.0, 8.0))
+const START_MENU_CURRENT_MARKER_POSITION := Vector2(152.0, 145.0)
+const START_MENU_TRIFORCE_MARKER_POSITION := Vector2(176.0, 113.0)
+const CURRENT_CENTERED_RECT := Rect2(Vector2(0.0, 0.0), Vector2(8.0, 8.0))
+const COMPASS_RED_CENTERED_RECT := Rect2(Vector2(16.0, 0.0), Vector2(8.0, 8.0))
 const EXPECTED_START_MENU_MAP_ROOM_COUNT := 17
 const FRAME_LIMIT := 120
 
@@ -154,10 +154,10 @@ func _check_dungeon_item_state(root: Node, hud_layer: CanvasLayer) -> bool:
 	passed = passed and start_room_cell.region_rect == START_ROOM_DOOR_RECT
 	passed = passed and current_marker.visible
 	passed = passed and current_marker.position == START_MENU_CURRENT_MARKER_POSITION
-	passed = passed and current_marker.region_rect == CURRENT_BOTTOM_RECT
+	passed = passed and current_marker.region_rect == CURRENT_CENTERED_RECT
 	passed = passed and triforce_marker.visible
 	passed = passed and triforce_marker.position == START_MENU_TRIFORCE_MARKER_POSITION
-	passed = passed and triforce_marker.region_rect == COMPASS_RED_BOTTOM_RECT
+	passed = passed and triforce_marker.region_rect == COMPASS_RED_CENTERED_RECT
 
 	if not passed:
 		_fail(
