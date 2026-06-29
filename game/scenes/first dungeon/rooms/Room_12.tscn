@@ -3,6 +3,7 @@
 [ext_resource type="TileSet" uid="uid://wdhnjy3axcw0" path="res://tilesets/dungeon_tileset_8x8.tres" id="1_5j6th"]
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_1mkns"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/small_key_pickup.tscn" id="3_small_key"]
+[ext_resource type="Script" uid="uid://dpkd7jq352n7" path="res://scripts/wallmaster_spawner.gd" id="4_wallmaster_spawner"]
 
 [node name="Room12" type="Node2D" unique_id=57402217]
 
@@ -28,3 +29,9 @@ z_index = 12
 [node name="KeyPickup" parent="Room/Pickups" instance=ExtResource("3_small_key")]
 visible = true
 position = Vector2(168, 136)
+
+[node name="Enemies" type="Node2D" parent="Room"]
+z_index = 11
+
+[node name="WallmasterSpawner" type="Node2D" parent="Room/Enemies"]
+script = ExtResource("4_wallmaster_spawner")

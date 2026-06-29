@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://dfeud4l36cs84" path="res://scenes/blockers/south_key_door.tscn" id="3_south_door"]
 [ext_resource type="PackedScene" path="res://scenes/blockers/east_event_door.tscn" id="4_west_event_door"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/push_block.tscn" id="5_push_block"]
-[ext_resource type="Script" path="res://scripts/room_push_block_door_lock.gd" id="6_push_room"]
+[ext_resource type="Script" uid="uid://bmdem4m6dol81" path="res://scripts/room_push_block_door_lock.gd" id="6_push_room"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/gel.tscn" id="7_gel"]
 
 [node name="Room8" type="Node2D" unique_id=57402217]
@@ -33,18 +33,24 @@ tile_set = ExtResource("1_yh7m7")
 position = Vector2(120, 144)
 blocker_id = "room_7_north_key_door"
 
-[node name="LockedWestEventDoor" parent="Room/Blockers" instance=ExtResource("4_west_event_door")]
+[node name="LockedWestEventDoor" parent="Room/Blockers" unique_id=459637212 instance=ExtResource("4_west_event_door")]
 position = Vector2(16, 80)
 blocker_id = "room_8_west_push_block_door"
 starts_open = false
 
-[node name="Interactables" type="Node2D" parent="Room"]
+[node name="Interactables" type="Node2D" parent="Room" unique_id=897910864]
 
-[node name="Room8PushBlock" parent="Room/Interactables" instance=ExtResource("5_push_block")]
+[node name="Room8PushBlock" parent="Room/Interactables" unique_id=1219082697 instance=ExtResource("5_push_block")]
 position = Vector2(112, 80)
 
-[node name="Enemies" type="Node2D" parent="Room"]
+[node name="Enemies" type="Node2D" parent="Room" unique_id=767370779]
 z_index = 11
 
-[node name="GelTest" parent="Room/Enemies" instance=ExtResource("7_gel")]
-position = Vector2(168, 104)
+[node name="GelTest" parent="Room/Enemies" unique_id=1895916966 instance=ExtResource("7_gel")]
+position = Vector2(56, 56)
+
+[node name="GelTest2" parent="Room/Enemies" unique_id=352697472 instance=ExtResource("7_gel")]
+position = Vector2(88, 40)
+
+[node name="GelTest3" parent="Room/Enemies" unique_id=1410908236 instance=ExtResource("7_gel")]
+position = Vector2(200, 56)

@@ -42,12 +42,20 @@ Current enemies:
 - Its attack/contact box and physics collision are exactly `16x16` pixels, it has `3` health units, and it deals `1/2` heart on contact.
 - A non-lethal sword hit knocks it back. If the boomerang is already in flight, it must return to the Goriya's new position before the Goriya resumes walking.
 - On death, it plays the shared death cloud and immediately despawns any active boomerang.
+- `Wallmaster` is a reusable enemy scene at `res://scenes/enemies/wallmaster.tscn`, with Room 12 using `res://scripts/wallmaster_spawner.gd` instead of placed visible enemies.
+- It does not use the shared appear poof. The Room 12 spawner keeps a hidden pool of `8` hands and allows at most `2` active Wallmasters at once.
+- Link must be walking near the room perimeter before the hidden spawn timer counts down. When the timer expires, a hand emerges from the closest wall, travels straight out roughly `2.5` tiles, pauses, then returns into that wall.
+- Its two-frame hand animation always faces downward. Movement direction does not rotate or flip the sprite.
+- Its attack/contact box and physics collision are exactly `16x16` pixels, it has `2` health units, and its contact-damage stat is `1/2` heart.
+- On actual overlap, Wallmaster capture overrides normal contact damage: Link is locked, the hand snaps to him, both rise off the top of the playfield, and the dungeon controller fades back to the entrance room without extra damage.
+- Killing or letting a Wallmaster retreat releases that pool slot and resets the room's hidden spawn timer, so Room 12 cannot be permanently cleared by defeating one hand.
 
 Room placement workflow:
 
 1. Open a playable room scene under `res://scenes/first dungeon/rooms/`.
 2. Instance an enemy scene such as `res://scenes/enemies/keese.tscn`, `res://scenes/enemies/stalfos.tscn`, `res://scenes/enemies/gel.tscn`, or `res://scenes/enemies/goriya.tscn` under that room's inner `Room` node, preferably inside an `Enemies` Node2D container.
 3. Place the enemy at the fixed spawn point you want.
-4. Run `res://scenes/dungeon_test.tscn`; the enemy should stay hidden during room scrolling and appear after scrolling completes.
+4. For pool-based enemies that should not appear normally, instance a spawner such as the Wallmaster spawner under `Room/Enemies` and let it create active enemies after room reveal.
+5. Run `res://scenes/dungeon_test.tscn`; normal enemies should stay hidden during room scrolling and appear after scrolling completes, while spawner-driven enemies should arm their trigger rules after the room is active.
 
-The placeholder Keese, Stalfos, Gel, Goriya, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.
+The placeholder Keese, Stalfos, Gel, Goriya, Wallmaster, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.

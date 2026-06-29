@@ -3,8 +3,13 @@ extends SceneTree
 const GORIYA_SCENE_PATH := "res://scenes/enemies/goriya.tscn"
 const BOOMERANG_SCRIPT := preload("res://scripts/goriya_boomerang.gd")
 const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
-const ROOM16_GORIYA_PATH := "World/Room16/Room/Enemies/GoriyaTest"
 const ROOM16_COORDS := Vector2i(0, -5)
+const ROOM16_PATH := "World/Room16"
+const ROOM16_GORIYA_POSITIONS := {
+	"GoriyaTest": Vector2(88.0, 104.0),
+	"GoriyaTest2": Vector2(104.0, 72.0),
+	"GoriyaTest3": Vector2(88.0, 40.0),
+}
 const APPEARING_STATE := 1
 const WALKING_STATE := 2
 const ATTACKING_STATE := 3
@@ -142,25 +147,33 @@ func _check_room16_placement_and_lifecycle() -> bool:
 	await process_frame
 	await process_frame
 
-	var goriya := dungeon.get_node_or_null(ROOM16_GORIYA_PATH) as Node2D
-	if goriya == null:
-		return _fail(dungeon, "Room 16 is missing its GoriyaTest enemy.")
-	if not goriya.scene_file_path.ends_with("goriya.tscn"):
-		return _fail(dungeon, "Room 16 GoriyaTest should instance the reusable Goriya scene.")
-	if goriya.position != Vector2(136.0, 104.0):
-		return _fail(dungeon, "Room 16 Goriya should be placed at Vector2(136, 104).")
-	if goriya.visible:
-		return _fail(dungeon, "Room 16 Goriya should be hidden before Room 16 is active.")
+	var goriyas: Array[Node2D] = []
+	for goriya_name in ROOM16_GORIYA_POSITIONS.keys():
+		var goriya_path := ROOM16_PATH + "/Room/Enemies/" + str(goriya_name)
+		var placed_goriya := dungeon.get_node_or_null(goriya_path) as Node2D
+		if placed_goriya == null:
+			return _fail(dungeon, "Room 16 is missing its " + str(goriya_name) + " enemy.")
+		if not placed_goriya.scene_file_path.ends_with("goriya.tscn"):
+			return _fail(dungeon, "Room 16 " + str(goriya_name) + " should instance the reusable Goriya scene.")
+
+		var expected_position: Vector2 = ROOM16_GORIYA_POSITIONS[goriya_name]
+		if placed_goriya.position != expected_position:
+			return _fail(dungeon, "Room 16 " + str(goriya_name) + " should be placed at " + str(expected_position) + ".")
+		if placed_goriya.visible:
+			return _fail(dungeon, "Room 16 " + str(goriya_name) + " should be hidden before Room 16 is active.")
+
+		goriyas.append(placed_goriya)
 
 	dungeon.call("_hide_all_room_enemies")
 	dungeon.call("_move_to_room_coords", ROOM16_COORDS)
 	dungeon.call("_reveal_current_room_enemies")
 	await process_frame
 
-	if not goriya.visible:
-		return _fail(dungeon, "Room 16 Goriya should appear when Room 16 becomes active.")
-	if int(goriya.get("state")) != APPEARING_STATE:
-		return _fail(dungeon, "Room 16 Goriya should start in its appear state.")
+	for placed_goriya in goriyas:
+		if not placed_goriya.visible:
+			return _fail(dungeon, placed_goriya.name + " should appear when Room 16 becomes active.")
+		if int(placed_goriya.get("state")) != APPEARING_STATE:
+			return _fail(dungeon, placed_goriya.name + " should start in its appear state.")
 
 	dungeon.free()
 	return true

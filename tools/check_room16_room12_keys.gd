@@ -8,7 +8,7 @@ const ROOM16_GORIYA_PATH := NodePath("World/Room16/Room/Enemies/GoriyaTest")
 const ROOM12_COORDS := Vector2i(2, -3)
 const ROOM12_KEY_POSITION := Vector2(168.0, 136.0)
 const ROOM16_KEY_POSITION := Vector2(136.0, 56.0)
-const ROOM16_GORIYA_POSITION := Vector2(136.0, 104.0)
+const ROOM16_GORIYA_POSITION := Vector2(88.0, 104.0)
 const GORIYA_DEAD_STATE := 6
 const FRAME_LIMIT := 180
 
@@ -114,8 +114,7 @@ func _check_room16_future_enemy_clear_flow() -> bool:
 	await process_frame
 	await physics_frame
 
-	var goriya := enemies.get_node("GoriyaTest") as Node
-	goriya.set("state", GORIYA_DEAD_STATE)
+	_mark_placed_goriyas_defeated(enemies)
 
 	var key_drop := room.get_node("Room/KeyDrop") as Area2D
 	if key_drop.visible:
@@ -181,6 +180,12 @@ func _wait_for_key_count(inventory: Node, expected_keys: int) -> bool:
 		frame_limit -= 1
 
 	return false
+
+
+func _mark_placed_goriyas_defeated(enemies: Node) -> void:
+	for child in enemies.get_children():
+		if child.name.begins_with("GoriyaTest"):
+			child.set("state", GORIYA_DEAD_STATE)
 
 
 func _fail(node: Node, message: String) -> bool:

@@ -135,6 +135,7 @@ var damage_palette_phase := -1
 var damage_palette_material: ShaderMaterial
 var death_sequence_active := false
 var death_monochrome_enabled := false
+var wallmaster_capture_active := false
 var menu_paused := false
 var item_get_pose_active := false
 var item_get_held_sprite: Sprite2D
@@ -154,6 +155,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if wallmaster_capture_active:
+		velocity = Vector2.ZERO
+		_update_contact_damage_cooldown(delta)
+		return
+
 	if death_sequence_active:
 		velocity = Vector2.ZERO
 		_update_contact_damage_cooldown(delta)
@@ -199,6 +205,8 @@ func _physics_process(delta: float) -> void:
 func set_controls_enabled(is_enabled: bool) -> void:
 	if death_sequence_active and is_enabled:
 		return
+	if wallmaster_capture_active and is_enabled:
+		return
 
 	controls_enabled = is_enabled
 	if controls_enabled:
@@ -226,6 +234,7 @@ func set_scripted_walk_direction(direction: Vector2) -> void:
 func try_attack() -> bool:
 	if (
 		death_sequence_active
+		or wallmaster_capture_active
 		or not controls_enabled
 		or is_attacking
 		or is_using_secondary_item
@@ -238,7 +247,7 @@ func try_attack() -> bool:
 
 
 func is_attack_locked() -> bool:
-	return is_attacking or is_using_secondary_item
+	return wallmaster_capture_active or is_attacking or is_using_secondary_item
 
 
 func is_attack_button_pressed() -> bool:
@@ -260,6 +269,7 @@ func is_secondary_item_button_pressed() -> bool:
 func try_use_secondary_item() -> bool:
 	if (
 		death_sequence_active
+		or wallmaster_capture_active
 		or not controls_enabled
 		or is_attacking
 		or is_using_secondary_item
@@ -313,6 +323,10 @@ func is_dead_or_dying() -> bool:
 	return death_sequence_active
 
 
+func is_wallmaster_captured() -> bool:
+	return wallmaster_capture_active
+
+
 func get_player_projectile_hurt_rect() -> Rect2:
 	return _get_player_hurt_rect()
 
@@ -320,6 +334,7 @@ func get_player_projectile_hurt_rect() -> Rect2:
 func is_blocking_projectile(projectile_direction: Vector2) -> bool:
 	if (
 		death_sequence_active
+		or wallmaster_capture_active
 		or is_attacking
 		or is_using_secondary_item
 		or damage_knockback_time_remaining > 0.0
@@ -334,7 +349,7 @@ func is_blocking_projectile(projectile_direction: Vector2) -> bool:
 
 
 func begin_item_get_pose(held_texture: Texture2D, held_region_rect := Rect2()) -> void:
-	if death_sequence_active:
+	if death_sequence_active or wallmaster_capture_active:
 		return
 
 	_cancel_attack()
@@ -365,6 +380,8 @@ func is_item_get_pose_active() -> bool:
 
 
 func take_damage(damage_halves: int, _source: Node = null) -> bool:
+	if wallmaster_capture_active:
+		return false
 	if damage_halves <= 0 or health_halves <= 0:
 		return false
 	if contact_damage_cooldown_remaining > 0.0:
@@ -380,6 +397,47 @@ func take_damage(damage_halves: int, _source: Node = null) -> bool:
 	_start_damage_response(_source)
 	health_changed.emit(health_halves, max_health_halves)
 	return true
+
+
+func begin_wallmaster_capture(_captor: Node = null) -> bool:
+	if death_sequence_active or wallmaster_capture_active:
+		return false
+
+	_cancel_attack()
+	_cancel_secondary_item_use()
+	wallmaster_capture_active = true
+	controls_enabled = false
+	menu_paused = false
+	scripted_input = Vector2.ZERO
+	velocity = Vector2.ZERO
+	damage_knockback_time_remaining = 0.0
+	damage_knockback_speed = 0.0
+	damage_knockback_direction = Vector2.ZERO
+	contact_damage_cooldown_remaining = 0.0
+	damage_palette_time = 0.0
+	last_facing = Vector2.DOWN
+	_set_damage_palette_phase(-1)
+	_set_walk_sprite_frame(Vector2.DOWN, 0)
+	return true
+
+
+func set_wallmaster_capture_position(capture_position: Vector2) -> void:
+	if not wallmaster_capture_active:
+		return
+
+	global_position = capture_position
+	velocity = Vector2.ZERO
+	_set_walk_sprite_frame(Vector2.DOWN, 0)
+
+
+func end_wallmaster_capture() -> void:
+	if not wallmaster_capture_active:
+		return
+
+	wallmaster_capture_active = false
+	velocity = Vector2.ZERO
+	_set_damage_palette_phase(-1)
+	_set_walk_sprite_frame(Vector2.DOWN, 0)
 
 
 func begin_death_flash(duration: float) -> void:
@@ -490,6 +548,7 @@ func _start_damage_response(source: Node) -> void:
 func _start_death_response() -> void:
 	_cancel_attack()
 	_cancel_secondary_item_use()
+	wallmaster_capture_active = false
 	death_sequence_active = true
 	death_monochrome_enabled = false
 	controls_enabled = false
@@ -874,6 +933,8 @@ func _apply_enemy_contact_damage() -> void:
 
 		var enemy_rect = enemy.call("get_player_contact_rect")
 		if player_rect.intersects(enemy_rect, true):
+			if enemy.has_method("handle_player_contact") and bool(enemy.call("handle_player_contact", self)):
+				return
 			take_damage(int(enemy.call("get_player_contact_damage_halves")), enemy)
 			return
 

@@ -4,7 +4,11 @@ const GEL_SCENE_PATH := "res://scenes/enemies/gel.tscn"
 const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
 const ROOM_ENEMY_GROUP := "room_enemy"
 const ROOM8_PATH := "World/Room8Scene"
-const GEL_ROOM8_PATH := "World/Room8Scene/Room/Enemies/GelTest"
+const ROOM8_GEL_POSITIONS := {
+	"GelTest": Vector2(56.0, 56.0),
+	"GelTest2": Vector2(88.0, 40.0),
+	"GelTest3": Vector2(200.0, 56.0),
+}
 const ROOM7_COORDS := Vector2i(-1, -2)
 const ROOM7_WORLD_POSITION := Vector2(256.0, 352.0)
 const APPEARING_STATE := 1
@@ -85,17 +89,24 @@ func _check_room8_placement_and_lifecycle() -> bool:
 	if room8 == null:
 		return _fail(dungeon, "Dungeon test scene is missing Room 8.")
 
-	var gel := dungeon.get_node_or_null(GEL_ROOM8_PATH) as Node2D
-	if gel == null:
-		return _fail(dungeon, "Room 8 is missing its GelTest enemy.")
-	if not gel.scene_file_path.ends_with("gel.tscn"):
-		return _fail(dungeon, "Room 8 GelTest should instance the reusable gel scene.")
-	if gel.position != Vector2(168.0, 104.0):
-		return _fail(dungeon, "Room 8 GelTest should be placed at Vector2(168, 104), found " + str(gel.position) + ".")
-	if not gel.is_in_group(ROOM_ENEMY_GROUP):
-		return _fail(dungeon, "Room 8 GelTest should join the room_enemy group.")
-	if gel.visible:
-		return _fail(dungeon, "Room 8 GelTest should stay hidden before Room 8 is active.")
+	var gels: Array[Node2D] = []
+	for gel_name in ROOM8_GEL_POSITIONS.keys():
+		var gel_path := ROOM8_PATH + "/Room/Enemies/" + str(gel_name)
+		var placed_gel := dungeon.get_node_or_null(gel_path) as Node2D
+		if placed_gel == null:
+			return _fail(dungeon, "Room 8 is missing its " + str(gel_name) + " enemy.")
+		if not placed_gel.scene_file_path.ends_with("gel.tscn"):
+			return _fail(dungeon, "Room 8 " + str(gel_name) + " should instance the reusable gel scene.")
+
+		var expected_position: Vector2 = ROOM8_GEL_POSITIONS[gel_name]
+		if placed_gel.position != expected_position:
+			return _fail(dungeon, "Room 8 " + str(gel_name) + " should be placed at " + str(expected_position) + ", found " + str(placed_gel.position) + ".")
+		if not placed_gel.is_in_group(ROOM_ENEMY_GROUP):
+			return _fail(dungeon, "Room 8 " + str(gel_name) + " should join the room_enemy group.")
+		if placed_gel.visible:
+			return _fail(dungeon, "Room 8 " + str(gel_name) + " should stay hidden before Room 8 is active.")
+
+		gels.append(placed_gel)
 
 	var world := dungeon.get_node("World") as Node2D
 	dungeon.set("current_room_x", ROOM7_COORDS.x)
@@ -110,10 +121,11 @@ func _check_room8_placement_and_lifecycle() -> bool:
 	var current_room := dungeon.call("_get_current_room_node") as Node
 	if current_room != room8:
 		return _fail(dungeon, "Expected the test transition to enter Room 8.")
-	if not gel.visible:
-		return _fail(dungeon, "Room 8 GelTest should appear after entering Room 8.")
-	if int(gel.get("state")) != APPEARING_STATE:
-		return _fail(dungeon, "Room 8 GelTest should start in its appear state.")
+	for placed_gel in gels:
+		if not placed_gel.visible:
+			return _fail(dungeon, placed_gel.name + " should appear after entering Room 8.")
+		if int(placed_gel.get("state")) != APPEARING_STATE:
+			return _fail(dungeon, placed_gel.name + " should start in its appear state.")
 
 	dungeon.free()
 	return true

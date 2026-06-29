@@ -21,6 +21,7 @@ const ROOM_GRID_TOLERANCE := 0.5
 const DUNGEON_ENTRY_START := Vector2(128.0, HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN)
 const DUNGEON_ENTRY_END := Vector2(128.0, 212.0)
 const ROOM_ENEMY_GROUP := "room_enemy"
+const DUNGEON_CONTROLLER_GROUP := "dungeon_controller"
 const GAME_OVER_MAP_EFFECT_Z_INDEX := 25
 const GAME_OVER_PLAYER_Z_INDEX := 30
 const GAME_OVER_TEXT_Z_INDEX := 35
@@ -121,6 +122,7 @@ var stair_fade_overlay: ColorRect
 
 
 func _ready() -> void:
+	add_to_group(DUNGEON_CONTROLLER_GROUP)
 	_remove_embedded_scene_helpers()
 	_refresh_available_room_coords()
 	_prepare_dungeon_entry_inventory()
@@ -415,6 +417,44 @@ func _run_stair_transition_to_room17() -> void:
 	transitioning = false
 	_reveal_current_room_enemies()
 	room_transition_finished.emit(Vector2i.RIGHT, _get_current_room_node())
+
+
+func begin_wallmaster_reset() -> void:
+	if game_over_active or transitioning:
+		return
+
+	transitioning = true
+	_run_wallmaster_reset()
+
+
+func _run_wallmaster_reset() -> void:
+	_hide_all_room_enemies()
+	_clear_gameplay_nodes_for_game_over()
+	_set_player_collision_enabled(false)
+	if player.has_method("set_controls_enabled"):
+		player.set_controls_enabled(false)
+	if player.has_method("set_scripted_walk_direction"):
+		player.set_scripted_walk_direction(Vector2.ZERO)
+
+	player.visible = false
+	await _fade_gameplay_to_black()
+
+	_move_to_room_coords(START_ROOM)
+	player.position = DUNGEON_ENTRY_END
+	if player.has_method("end_wallmaster_capture"):
+		player.end_wallmaster_capture()
+	player.visible = true
+	if player.has_method("set_scripted_walk_direction"):
+		player.set_scripted_walk_direction(Vector2.ZERO)
+
+	await _fade_gameplay_from_black()
+
+	if player.has_method("set_controls_enabled"):
+		player.set_controls_enabled(true)
+	_set_player_collision_enabled(true)
+	transitioning = false
+	_reveal_current_room_enemies()
+	room_transition_finished.emit(Vector2i.ZERO, _get_current_room_node())
 
 
 func _move_to_room_coords(room_coords: Vector2i) -> void:

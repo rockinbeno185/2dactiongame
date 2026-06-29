@@ -10,6 +10,8 @@ Current local enemy placeholders:
 - `stalfos_placeholder.png` - temporary two-frame Stalfos study sprite.
 - `gel.png` - temporary two-frame Gel study sprite.
 - `goriya_boomerang_placeholder.png` - temporary Goriya and boomerang study sprite sheet.
+- `wallmaster.png` - temporary two-frame Wallmaster study sprite sheet.
+- `blade_trap_placeholder.png` - temporary static 16 x 16 Blade Trap study sprite.
 - `enemy_appear_placeholder.png` - temporary three-frame enemy poof study sprite.
 - `enemy_death.png` - temporary four-frame non-boss enemy death sprite sheet.
 
