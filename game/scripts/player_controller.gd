@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal health_changed(current_halves: int, max_halves: int)
+signal died
 
 @export var speed: float = 72.0
 @export var attack_frame_duration: float = 0.06
@@ -12,12 +13,21 @@ signal health_changed(current_halves: int, max_halves: int)
 
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
 const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
+const ENEMY_DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
 const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const SWORD_BEAM_SCRIPT := preload("res://scripts/sword_beam.gd")
 const ROOM_ENEMY_GROUP := "room_enemy"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
 const WALK_SPRITE_POSITION := Vector2(0.0, -7.0)
+const DEATH_POOF_FRAME_SIZE := Vector2i(16, 16)
+const DEATH_POOF_FRAME_STEP_X := 16
+const DEATH_SPIN_DIRECTIONS := [
+	Vector2.DOWN,
+	Vector2.RIGHT,
+	Vector2.UP,
+	Vector2.LEFT,
+]
 const PLAYER_HURT_RECT := Rect2(Vector2(-5.0, -12.0), Vector2(10.0, 12.0))
 const DAMAGE_PALETTE_PHASE_COUNT := 4
 const DAMAGE_GRAY_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
@@ -32,6 +42,9 @@ const DAMAGE_ORANGE_GREEN := Color(216.0 / 255.0, 40.0 / 255.0, 0.0)
 const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
+const DEATH_MONO_BROWN := Color.BLACK
+const DEATH_MONO_ORANGE := Color.WHITE
+const DEATH_MONO_GREEN := Color(148.0 / 255.0, 148.0 / 255.0, 148.0 / 255.0)
 const ATTACK_HITBOX_EMPTY := Rect2(Vector2.ZERO, Vector2.ZERO)
 const ATTACK_HITBOX_UP_RECTS := [
 	ATTACK_HITBOX_EMPTY,
@@ -94,6 +107,8 @@ var damage_knockback_speed := 0.0
 var damage_palette_time := 0.0
 var damage_palette_phase := -1
 var damage_palette_material: ShaderMaterial
+var death_sequence_active := false
+var death_monochrome_enabled := false
 var menu_paused := false
 
 
@@ -108,6 +123,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if death_sequence_active:
+		velocity = Vector2.ZERO
+		_update_contact_damage_cooldown(delta)
+		return
+
 	if menu_paused:
 		velocity = Vector2.ZERO
 		return
@@ -139,6 +159,9 @@ func _physics_process(delta: float) -> void:
 
 
 func set_controls_enabled(is_enabled: bool) -> void:
+	if death_sequence_active and is_enabled:
+		return
+
 	controls_enabled = is_enabled
 	if controls_enabled:
 		scripted_input = Vector2.ZERO
@@ -161,7 +184,7 @@ func set_scripted_walk_direction(direction: Vector2) -> void:
 
 
 func try_attack() -> bool:
-	if not controls_enabled or is_attacking or damage_knockback_time_remaining > 0.0:
+	if death_sequence_active or not controls_enabled or is_attacking or damage_knockback_time_remaining > 0.0:
 		return false
 
 	_start_attack()
@@ -200,6 +223,10 @@ func is_invincible() -> bool:
 	return contact_damage_cooldown_remaining > 0.0
 
 
+func is_dead_or_dying() -> bool:
+	return death_sequence_active
+
+
 func take_damage(damage_halves: int, _source: Node = null) -> bool:
 	if damage_halves <= 0 or health_halves <= 0:
 		return false
@@ -207,9 +234,67 @@ func take_damage(damage_halves: int, _source: Node = null) -> bool:
 		return false
 
 	health_halves = maxi(health_halves - damage_halves, 0)
+	if health_halves <= 0:
+		_start_death_response()
+		health_changed.emit(health_halves, max_health_halves)
+		died.emit()
+		return true
+
 	_start_damage_response(_source)
 	health_changed.emit(health_halves, max_health_halves)
 	return true
+
+
+func begin_death_flash(duration: float) -> void:
+	if not death_sequence_active:
+		_start_death_response()
+
+	death_monochrome_enabled = false
+	contact_damage_cooldown_remaining = maxf(duration, 0.0)
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(0)
+	_set_walk_sprite_frame(Vector2.DOWN, 0)
+
+
+func begin_death_spin() -> void:
+	death_monochrome_enabled = false
+	contact_damage_cooldown_remaining = 0.0
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(-1)
+
+
+func set_death_spin_step(step_index: int) -> void:
+	var direction: Vector2 = DEATH_SPIN_DIRECTIONS[posmod(step_index, DEATH_SPIN_DIRECTIONS.size())]
+	_set_walk_sprite_frame(direction, 0)
+
+
+func set_death_monochrome_enabled(is_enabled: bool) -> void:
+	death_monochrome_enabled = is_enabled
+	if damage_palette_material == null:
+		return
+
+	if is_enabled:
+		damage_palette_phase = -2
+		damage_palette_material.set_shader_parameter("enabled", true)
+		_apply_damage_palette_colors(DEATH_MONO_BROWN, DEATH_MONO_ORANGE, DEATH_MONO_GREEN)
+	else:
+		_set_damage_palette_phase(-1)
+
+
+func set_death_poof_frame(frame_index: int) -> void:
+	sprite.texture = ENEMY_DEATH_TEXTURE
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(
+		Vector2(frame_index * DEATH_POOF_FRAME_STEP_X, 0),
+		DEATH_POOF_FRAME_SIZE
+	)
+	sprite.position = WALK_SPRITE_POSITION
+	sprite.flip_h = false
+
+
+func hide_after_death_poof() -> void:
+	visible = false
 
 
 func _setup_damage_palette_material() -> void:
@@ -238,6 +323,23 @@ func _start_damage_response(source: Node) -> void:
 	damage_palette_time = 0.0
 	_set_damage_palette_phase(0)
 	_update_walk_sprite(Vector2.ZERO, 0.0)
+
+
+func _start_death_response() -> void:
+	_cancel_attack()
+	death_sequence_active = true
+	death_monochrome_enabled = false
+	controls_enabled = false
+	menu_paused = false
+	scripted_input = Vector2.ZERO
+	velocity = Vector2.ZERO
+	damage_knockback_time_remaining = 0.0
+	damage_knockback_speed = 0.0
+	damage_knockback_direction = Vector2.ZERO
+	contact_damage_cooldown_remaining = 0.0
+	damage_palette_time = 0.0
+	last_facing = Vector2.DOWN
+	_set_walk_sprite_frame(Vector2.DOWN, 0)
 
 
 func _get_damage_knockback_direction(source: Node) -> Vector2:
@@ -304,6 +406,13 @@ func _update_walk_sprite(input_vector: Vector2, delta: float) -> void:
 	if is_moving:
 		frame_offset = int(animation_time * WALK_FRAMES_PER_SECOND) % 2
 
+	_set_walk_sprite_frame(last_facing, frame_offset)
+
+
+func _set_walk_sprite_frame(facing: Vector2, frame_offset: int) -> void:
+	if facing != Vector2.ZERO:
+		last_facing = facing
+
 	var base_frame := 0
 	sprite.texture = HERO_ATLAS
 	sprite.position = WALK_SPRITE_POSITION
@@ -316,7 +425,7 @@ func _update_walk_sprite(input_vector: Vector2, delta: float) -> void:
 		sprite.flip_h = last_facing.x < 0.0
 
 	sprite.region_rect = Rect2(
-		Vector2((base_frame + frame_offset) * WALK_FRAME_SIZE.x, 0),
+		Vector2((base_frame + clampi(frame_offset, 0, 1)) * WALK_FRAME_SIZE.x, 0),
 		WALK_FRAME_SIZE
 	)
 
@@ -427,6 +536,9 @@ func _update_contact_damage_cooldown(delta: float) -> void:
 
 
 func _update_damage_palette(delta: float) -> void:
+	if death_monochrome_enabled:
+		return
+
 	if contact_damage_cooldown_remaining <= 0.0:
 		damage_palette_time = 0.0
 		_set_damage_palette_phase(-1)

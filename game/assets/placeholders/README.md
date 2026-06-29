@@ -21,3 +21,5 @@ Current local player placeholders:
 - `hud_start_menu_panel.png` - temporary dungeon start-menu panel.
 - `hud_start_menu_dynamic_placeholders.png` - temporary start-menu item/map/compass placeholder sprites.
 - `hud_start_menu_map_room.png` - temporary large start-menu dungeon-map room sprite.
+- `game_over_font.png` - temporary 8 x 8 sprite-font sheet for the GAME OVER message.
+- `key_pickup_placeholder.png` - temporary plain dungeon key pickup sprite.

@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/key_pickup.gd" id="1_key_script"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/key_pickup_placeholder.png" id="2_key_texture"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_key_pickup"]
+size = Vector2(14, 14)
+
+[node name="SmallKeyPickup" type="Area2D"]
+visible = false
+z_index = 12
+monitoring = false
+script = ExtResource("1_key_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_key_texture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_key_pickup")

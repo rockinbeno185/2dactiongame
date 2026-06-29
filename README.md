@@ -64,7 +64,8 @@ The local workspace currently contains a first-room walking prototype:
 - Overhead door-top tiles draw above the player without adding collision.
 - Doorway transitions are discovered from playable room instances placed under `World`, so grid-snapped room placement controls which exits connect.
 - A first Keese enemy prototype appears after room scrolling, rests, and flies in sharp zigzags while ignoring TileMap collision.
-- The player can swing a placeholder sword, defeat Keese, fire a full-health sword beam, take contact damage, recoil away from the hit source, and flash through damage palettes during the brief invincibility window.
-- No death screen, respawn flow, pickups, or item-use systems yet.
+- The player can swing a placeholder sword, defeat Keese, fire a full-health sword beam, take contact damage, recoil away from the hit source, flash through damage palettes, and play a held GAME OVER sequence after reaching zero hearts.
+- Room_2 drops one key the first time its Keese are cleared; the player picks it up by walking over it.
+- No respawn, continue/save flow, map/compass/bomb pickup objects, or item-use systems yet.
 - No pickup objects for the map or compass yet; their HUD flags are currently script-controlled through `InventoryState`.
 - No pickup object for the bomb secondary item yet; the start menu currently treats a positive bomb count as bomb availability.

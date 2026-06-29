@@ -19,6 +19,22 @@ const ROOM_GRID_TOLERANCE := 0.5
 const DUNGEON_ENTRY_START := Vector2(128.0, HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN)
 const DUNGEON_ENTRY_END := Vector2(128.0, 212.0)
 const ROOM_ENEMY_GROUP := "room_enemy"
+const GAME_OVER_MAP_EFFECT_Z_INDEX := 25
+const GAME_OVER_PLAYER_Z_INDEX := 30
+const GAME_OVER_TEXT_Z_INDEX := 35
+const GAME_OVER_FONT_PATH := "res://assets/placeholders/game_over_font.png"
+const GAME_OVER_TEXT := "GAME OVER"
+const GAME_OVER_GLYPH_SIZE := Vector2(8.0, 8.0)
+const GAME_OVER_GLYPH_STEP := 8.0
+const GAME_OVER_GLYPH_COORDS := {
+	"A": Vector2i(5, 0),
+	"E": Vector2i(7, 0),
+	"G": Vector2i(8, 0),
+	"M": Vector2i(11, 0),
+	"O": Vector2i(12, 0),
+	"R": Vector2i(13, 1),
+	"V": Vector2i(15, 1),
+}
 const MINIMAP_COLUMN_OFFSET := 3
 const MINIMAP_HALF_ROW_OFFSET := 5
 const MINIMAP_COLUMNS := 8
@@ -54,6 +70,12 @@ const START_MENU_NEXT_KEYS := [
 @export var doorway_walk_duration := 0.28
 @export var room_slide_duration := 2.0
 @export var scroll_pause_duration := 0.08
+@export var death_flash_duration := 1.0
+@export var death_spin_duration := 1.5
+@export var death_map_fade_duration := 0.8
+@export var death_poof_frame_duration := 0.15
+@export var death_black_hold_duration := 0.45
+@export var death_red_overlay_alpha := 0.55
 
 @onready var world: Node2D = get_node(world_path)
 @onready var player = get_node(player_path)
@@ -70,6 +92,11 @@ var available_room_coords := {}
 var start_menu_active := false
 var start_menu_animating := false
 var menu_paused_process_nodes := {}
+var game_over_active := false
+var game_over_red_overlay: ColorRect
+var game_over_black_overlay: ColorRect
+var game_over_text_root: Node2D
+var game_over_font_texture: Texture2D
 
 
 func _ready() -> void:
@@ -77,6 +104,8 @@ func _ready() -> void:
 	_refresh_available_room_coords()
 	_configure_hud_minimap()
 	_sync_hud_minimap_current_room()
+	_create_game_over_nodes()
+	_connect_player_death_signal()
 	_hide_all_room_enemies()
 	world.position = Vector2.ZERO
 	player.position = DUNGEON_ENTRY_END
@@ -97,6 +126,9 @@ func _input(event: InputEvent) -> void:
 	if key_event == null or not key_event.pressed or key_event.echo:
 		return
 
+	if game_over_active:
+		return
+
 	if _keycode_is_in_list(key_event.keycode, START_MENU_KEYS):
 		_toggle_start_menu()
 		get_viewport().set_input_as_handled()
@@ -114,6 +146,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if game_over_active:
+		return
 	if transitioning:
 		return
 	if start_menu_active:
@@ -208,6 +242,8 @@ func _begin_vertical_transition(direction: int) -> void:
 
 
 func _begin_room_transition(direction: Vector2i) -> void:
+	if game_over_active:
+		return
 	if not _can_transition_to(direction):
 		return
 
@@ -307,6 +343,8 @@ func _set_hud_dynamic_visible(is_visible: bool) -> void:
 
 
 func _toggle_start_menu() -> void:
+	if game_over_active:
+		return
 	if start_menu_animating:
 		return
 	if transitioning and not start_menu_active:
@@ -376,6 +414,201 @@ func _set_process_groups_menu_paused(is_paused: bool) -> void:
 		node.set_physics_process(bool(process_state[1]))
 
 	menu_paused_process_nodes.clear()
+
+
+func _create_game_over_nodes() -> void:
+	game_over_font_texture = _load_game_over_font_texture()
+
+	game_over_red_overlay = ColorRect.new()
+	game_over_red_overlay.name = "GameOverRedPalette"
+	game_over_red_overlay.position = Vector2(0.0, HUD_HEIGHT)
+	game_over_red_overlay.size = Vector2(ROOM_WIDTH, ROOM_HEIGHT)
+	game_over_red_overlay.color = Color(1.0, 0.0, 0.0, 0.0)
+	game_over_red_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	game_over_red_overlay.z_index = GAME_OVER_MAP_EFFECT_Z_INDEX
+	game_over_red_overlay.visible = false
+	add_child(game_over_red_overlay)
+
+	game_over_black_overlay = ColorRect.new()
+	game_over_black_overlay.name = "GameOverBlackFade"
+	game_over_black_overlay.position = Vector2(0.0, HUD_HEIGHT)
+	game_over_black_overlay.size = Vector2(ROOM_WIDTH, ROOM_HEIGHT)
+	game_over_black_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
+	game_over_black_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	game_over_black_overlay.z_index = GAME_OVER_MAP_EFFECT_Z_INDEX
+	game_over_black_overlay.visible = false
+	add_child(game_over_black_overlay)
+
+	game_over_text_root = Node2D.new()
+	game_over_text_root.name = "GameOverText"
+	game_over_text_root.z_index = GAME_OVER_TEXT_Z_INDEX
+	game_over_text_root.visible = false
+	add_child(game_over_text_root)
+	_create_game_over_text_sprites()
+
+
+func _create_game_over_text_sprites() -> void:
+	if game_over_font_texture == null:
+		push_warning("Game-over font placeholder is missing at " + GAME_OVER_FONT_PATH + ".")
+		return
+
+	var text_width := float(GAME_OVER_TEXT.length()) * GAME_OVER_GLYPH_STEP
+	var glyph_position := Vector2(
+		(ROOM_WIDTH - text_width) * 0.5,
+		HUD_HEIGHT + (ROOM_HEIGHT - GAME_OVER_GLYPH_SIZE.y) * 0.5
+	)
+	var glyph_index := 0
+
+	for character_index in range(GAME_OVER_TEXT.length()):
+		var character := GAME_OVER_TEXT.substr(character_index, 1)
+		if character == " ":
+			glyph_position.x += GAME_OVER_GLYPH_STEP
+			continue
+		if not GAME_OVER_GLYPH_COORDS.has(character):
+			glyph_position.x += GAME_OVER_GLYPH_STEP
+			continue
+
+		var glyph_coord: Vector2i = GAME_OVER_GLYPH_COORDS[character]
+		var sprite := Sprite2D.new()
+		sprite.name = "Glyph" + str(glyph_index)
+		sprite.texture = game_over_font_texture
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.centered = false
+		sprite.region_enabled = true
+		sprite.region_rect = Rect2(
+			Vector2(
+				float(glyph_coord.x) * GAME_OVER_GLYPH_SIZE.x,
+				float(glyph_coord.y) * GAME_OVER_GLYPH_SIZE.y
+			),
+			GAME_OVER_GLYPH_SIZE
+		)
+		sprite.position = glyph_position
+		game_over_text_root.add_child(sprite)
+
+		glyph_index += 1
+		glyph_position.x += GAME_OVER_GLYPH_STEP
+
+
+func _load_game_over_font_texture() -> Texture2D:
+	var imported_texture := load(GAME_OVER_FONT_PATH) as Texture2D
+	if imported_texture != null:
+		return imported_texture
+
+	var image := Image.new()
+	if image.load(GAME_OVER_FONT_PATH) != OK:
+		return null
+
+	return ImageTexture.create_from_image(image)
+
+
+func _connect_player_death_signal() -> void:
+	if player != null and player.has_signal("died"):
+		player.died.connect(_on_player_died)
+
+
+func _on_player_died() -> void:
+	if game_over_active:
+		return
+
+	game_over_active = true
+	transitioning = true
+	_run_game_over_sequence()
+
+
+func _run_game_over_sequence() -> void:
+	_hide_all_room_enemies()
+	_clear_gameplay_nodes_for_game_over()
+	_set_player_collision_enabled(false)
+	_raise_player_for_game_over()
+	_reset_game_over_visuals()
+
+	if player.has_method("set_controls_enabled"):
+		player.set_controls_enabled(false)
+	if player.has_method("set_scripted_walk_direction"):
+		player.set_scripted_walk_direction(Vector2.ZERO)
+	if player.has_method("begin_death_flash"):
+		player.begin_death_flash(death_flash_duration)
+
+	await get_tree().create_timer(death_flash_duration).timeout
+
+	if player.has_method("begin_death_spin"):
+		player.begin_death_spin()
+	_set_game_over_overlay_alpha(game_over_red_overlay, death_red_overlay_alpha)
+	await _spin_player_for_game_over()
+
+	if player.has_method("set_death_monochrome_enabled"):
+		player.set_death_monochrome_enabled(true)
+	await _tween_game_over_overlay_alpha(game_over_black_overlay, 1.0, death_map_fade_duration)
+	await _play_death_poof()
+
+	await get_tree().create_timer(death_black_hold_duration).timeout
+	game_over_text_root.visible = true
+	transitioning = false
+
+
+func _raise_player_for_game_over() -> void:
+	if player is CanvasItem:
+		(player as CanvasItem).z_index = GAME_OVER_PLAYER_Z_INDEX
+
+
+func _reset_game_over_visuals() -> void:
+	_set_game_over_overlay_alpha(game_over_red_overlay, 0.0)
+	_set_game_over_overlay_alpha(game_over_black_overlay, 0.0)
+	game_over_text_root.visible = false
+
+
+func _spin_player_for_game_over() -> void:
+	var spin_step_count := 16
+	var spin_step_duration := death_spin_duration / float(spin_step_count)
+	for step_index in range(spin_step_count):
+		if player.has_method("set_death_spin_step"):
+			player.set_death_spin_step(step_index)
+		await get_tree().create_timer(spin_step_duration).timeout
+
+	if player.has_method("set_death_spin_step"):
+		player.set_death_spin_step(spin_step_count)
+
+
+func _play_death_poof() -> void:
+	for frame_index in [2, 1]:
+		if player.has_method("set_death_poof_frame"):
+			player.set_death_poof_frame(frame_index)
+		await get_tree().create_timer(death_poof_frame_duration).timeout
+
+	if player.has_method("hide_after_death_poof"):
+		player.hide_after_death_poof()
+
+
+func _clear_gameplay_nodes_for_game_over() -> void:
+	for group_name in [
+		"player_sword_beam",
+	]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			if node is Node:
+				(node as Node).queue_free()
+
+	menu_paused_process_nodes.clear()
+
+
+func _set_game_over_overlay_alpha(overlay: ColorRect, alpha: float) -> void:
+	if overlay == null:
+		return
+
+	var next_color := overlay.color
+	next_color.a = clampf(alpha, 0.0, 1.0)
+	overlay.color = next_color
+	overlay.visible = next_color.a > 0.0
+
+
+func _tween_game_over_overlay_alpha(overlay: ColorRect, target_alpha: float, duration: float) -> void:
+	if overlay == null:
+		return
+
+	overlay.visible = true
+	var target_color := overlay.color
+	target_color.a = clampf(target_alpha, 0.0, 1.0)
+	await _tween_node_property(overlay, "color", target_color, duration)
+	overlay.visible = target_color.a > 0.0
 
 
 func _keycode_is_in_list(keycode: Key, key_list: Array) -> bool:
@@ -474,6 +707,9 @@ func _hide_all_room_enemies() -> void:
 
 
 func _reveal_current_room_enemies() -> void:
+	if game_over_active:
+		return
+
 	var current_room := _get_current_room_node()
 	if current_room == null:
 		return

@@ -26,12 +26,12 @@ Current damage behavior:
 - The knockback portion briefly locks control, then movement control returns while invincibility continues.
 - During the full invincibility timer, the player sprite cycles through gray, cyan/teal, orange/red, and blue palettes sampled from the damage-color reference.
 - The palette swap is handled by `game/shaders/player_damage_palette.gdshader`, so the project does not need separate damage versions of every walk and attack frame.
-- At `0` hearts, the player stays in the scene for now; death behavior is a later milestone.
+- At `0` hearts, the player now hands control to the death/game-over sequence.
 
 Not included yet:
 
-- No death screen or respawn flow.
+- No respawn or continue/save flow.
 - No healing pickups or new heart containers.
-- No rupee, bomb, or key pickups yet.
+- No rupee, bomb, or healing pickups yet; Room_2 now has the first key pickup.
 
 The HUD sword, heart, and number sprites are temporary local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.
