@@ -12,22 +12,28 @@ signal died
 @export var damage_palette_frame_duration := 0.08
 @export var secondary_item_use_duration := 0.18
 @export var bomb_placement_distance := 16.0
+@export var arrow_launch_distance := 16.0
 @export var inventory_state_path := NodePath("/root/InventoryState")
 
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
 const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
 const ITEM_USE_ATLAS := preload("res://assets/placeholders/link_use_item.png")
+const ITEM_GET_ATLAS := preload("res://assets/placeholders/item_pickup_pose.png")
 const ENEMY_DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
 const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const SWORD_BEAM_SCRIPT := preload("res://scripts/sword_beam.gd")
 const BOMB_SCRIPT := preload("res://scripts/bomb.gd")
+const ARROW_SCRIPT := preload("res://scripts/arrow.gd")
 const ROOM_ENEMY_GROUP := "room_enemy"
 const SECONDARY_ITEM_BOMB := "bomb"
+const SECONDARY_ITEM_BOW := "bow"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
 const WALK_SPRITE_POSITION := Vector2(0.0, -7.0)
 const ITEM_USE_FRAME_SIZE := Vector2i(18, 19)
 const ITEM_USE_SPRITE_POSITION := Vector2(0.0, -7.5)
+const ITEM_GET_SPRITE_POSITION := Vector2(0.0, -8.0)
+const ITEM_GET_HELD_ITEM_POSITION := Vector2(0.0, -26.0)
 const BOMB_PLACEMENT_ORIGIN_OFFSET := Vector2(0.0, -8.0)
 const DEATH_POOF_FRAME_SIZE := Vector2i(16, 16)
 const DEATH_POOF_FRAME_STEP_X := 16
@@ -129,6 +135,8 @@ var damage_palette_material: ShaderMaterial
 var death_sequence_active := false
 var death_monochrome_enabled := false
 var menu_paused := false
+var item_get_pose_active := false
+var item_get_held_sprite: Sprite2D
 
 
 func _ready() -> void:
@@ -137,6 +145,7 @@ func _ready() -> void:
 	sprite.texture = HERO_ATLAS
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
+	item_get_held_sprite = _create_item_get_held_sprite()
 	_setup_damage_palette_material()
 	_update_walk_sprite(Vector2.ZERO, 0.0)
 	health_changed.emit(health_halves, max_health_halves)
@@ -255,16 +264,27 @@ func try_use_secondary_item() -> bool:
 		or damage_knockback_time_remaining > 0.0
 	):
 		return false
-	if _get_selected_secondary_item() != SECONDARY_ITEM_BOMB:
-		return false
 	if get_parent() == null:
 		return false
-	if not _spend_bomb():
-		return false
 
-	_start_secondary_item_use()
-	_spawn_bomb()
-	return true
+	var selected_item := _get_selected_secondary_item()
+	match selected_item:
+		SECONDARY_ITEM_BOMB:
+			if not _spend_bomb():
+				return false
+
+			_start_secondary_item_use()
+			_spawn_bomb()
+			return true
+		SECONDARY_ITEM_BOW:
+			if not _spend_arrow_rupee():
+				return false
+
+			_start_secondary_item_use()
+			_spawn_arrow()
+			return true
+
+	return false
 
 
 func get_health_halves() -> int:
@@ -289,6 +309,37 @@ func is_invincible() -> bool:
 
 func is_dead_or_dying() -> bool:
 	return death_sequence_active
+
+
+func begin_item_get_pose(held_texture: Texture2D, held_region_rect := Rect2()) -> void:
+	if death_sequence_active:
+		return
+
+	_cancel_attack()
+	_cancel_secondary_item_use()
+	velocity = Vector2.ZERO
+	last_facing = Vector2.DOWN
+	item_get_pose_active = true
+	sprite.texture = ITEM_GET_ATLAS
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.region_enabled = false
+	sprite.flip_h = false
+	sprite.position = ITEM_GET_SPRITE_POSITION
+	_configure_item_get_held_sprite(held_texture, held_region_rect)
+
+
+func end_item_get_pose() -> void:
+	if not item_get_pose_active:
+		return
+
+	item_get_pose_active = false
+	if item_get_held_sprite != null:
+		item_get_held_sprite.visible = false
+	_set_walk_sprite_frame(Vector2.DOWN, 0)
+
+
+func is_item_get_pose_active() -> bool:
+	return item_get_pose_active
 
 
 func take_damage(damage_halves: int, _source: Node = null) -> bool:
@@ -359,6 +410,30 @@ func set_death_poof_frame(frame_index: int) -> void:
 
 func hide_after_death_poof() -> void:
 	visible = false
+
+
+func _create_item_get_held_sprite() -> Sprite2D:
+	var held_sprite := Sprite2D.new()
+	held_sprite.name = "ItemGetHeldItem"
+	held_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	held_sprite.centered = true
+	held_sprite.region_enabled = true
+	held_sprite.position = ITEM_GET_HELD_ITEM_POSITION
+	held_sprite.z_index = 1
+	held_sprite.visible = false
+	add_child(held_sprite)
+	return held_sprite
+
+
+func _configure_item_get_held_sprite(held_texture: Texture2D, held_region_rect: Rect2) -> void:
+	if item_get_held_sprite == null:
+		return
+
+	item_get_held_sprite.texture = held_texture
+	item_get_held_sprite.region_enabled = held_region_rect.size != Vector2.ZERO
+	if item_get_held_sprite.region_enabled:
+		item_get_held_sprite.region_rect = held_region_rect
+	item_get_held_sprite.visible = held_texture != null
 
 
 func _setup_damage_palette_material() -> void:
@@ -611,12 +686,30 @@ func _spawn_bomb() -> void:
 	bomb.call("place", _get_bomb_placement_position(), self)
 
 
+func _spawn_arrow() -> void:
+	var arrow_parent := get_parent()
+	if arrow_parent == null:
+		return
+
+	var arrow = ARROW_SCRIPT.new()
+	arrow_parent.add_child(arrow)
+	arrow.call("launch", _get_arrow_start_position(), secondary_item_facing, self)
+
+
 func _get_bomb_placement_position() -> Vector2:
 	var facing := last_facing
 	if facing == Vector2.ZERO:
 		facing = Vector2.DOWN
 
 	return global_position + BOMB_PLACEMENT_ORIGIN_OFFSET + facing * bomb_placement_distance
+
+
+func _get_arrow_start_position() -> Vector2:
+	var facing := secondary_item_facing
+	if facing == Vector2.ZERO:
+		facing = Vector2.DOWN
+
+	return global_position + BOMB_PLACEMENT_ORIGIN_OFFSET + facing * arrow_launch_distance
 
 
 func _get_selected_secondary_item() -> String:
@@ -644,6 +737,26 @@ func _spend_bomb() -> bool:
 		return false
 
 	inventory.call("add_bombs", -1)
+	return true
+
+
+func _spend_arrow_rupee() -> bool:
+	var inventory := get_node_or_null(inventory_state_path)
+	if inventory == null:
+		push_warning(name + " could not find InventoryState.")
+		return false
+	if inventory.has_method("spend_rupees"):
+		return bool(inventory.call("spend_rupees", 1))
+
+	if not inventory.has_method("get_rupees") or not inventory.has_method("add_rupees"):
+		push_warning(name + " could not spend rupees from InventoryState.")
+		return false
+
+	var current_rupees := int(inventory.call("get_rupees"))
+	if current_rupees < 1:
+		return false
+
+	inventory.call("add_rupees", -1)
 	return true
 
 

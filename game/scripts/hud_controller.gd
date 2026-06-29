@@ -18,6 +18,7 @@ extends CanvasLayer
 
 const HUD_SWORD_TEXTURE := preload("res://assets/placeholders/hud_sword.png")
 const HUD_BOMB_TEXTURE := preload("res://assets/placeholders/bomb.png")
+const HUD_BOW_ARROW_TEXTURE := preload("res://assets/placeholders/bow_arrow_items.png")
 const HEARTS_TEXTURE := preload("res://assets/placeholders/hearts_hp.png")
 const NUMBERS_TEXTURE := preload("res://assets/placeholders/hud_numbers.png")
 const MINIMAP_ROOM_TEXTURE := preload("res://assets/placeholders/hud_minimap_room_tiles.png")
@@ -25,6 +26,7 @@ const MINIMAP_MARKERS_TEXTURE := preload("res://assets/placeholders/hud_minimap_
 const START_MENU_PANEL_TEXTURE := preload("res://assets/placeholders/hud_start_menu_panel.png")
 const START_MENU_DYNAMIC_TEXTURE := preload("res://assets/placeholders/hud_start_menu_dynamic_placeholders.png")
 const START_MENU_MAP_ROOM_TEXTURE := preload("res://assets/placeholders/hud_start_menu_map_room.png")
+const START_MENU_SELECTOR_TEXTURE := preload("res://assets/placeholders/start_menu_item_selector_brackets.png")
 const HEART_EMPTY_RECT := Rect2(1.0, 1.0, 7.0, 8.0)
 const HEART_HALF_RECT := Rect2(10.0, 1.0, 7.0, 8.0)
 const HEART_FULL_RECT := Rect2(19.0, 1.0, 7.0, 8.0)
@@ -48,12 +50,22 @@ const MINIMAP_COMPASS_DARK_BASE := 4
 const INVALID_MINIMAP_COORD := Vector2i(-1, -1)
 const SECONDARY_ITEM_NONE := ""
 const SECONDARY_ITEM_BOMB := "bomb"
+const SECONDARY_ITEM_BOW := "bow"
 const START_MENU_ITEM_RECT := Rect2(0.0, 0.0, 8.0, 16.0)
 const START_MENU_WIDE_ITEM_RECT := Rect2(8.0, 0.0, 16.0, 16.0)
+const BOW_ARROW_BOW_RECT := Rect2(0.0, 0.0, 8.0, 16.0)
+const BOW_ARROW_ARROW_RECT := Rect2(8.0, 0.0, 7.0, 16.0)
+const START_MENU_SELECTOR_RED_RECT := Rect2(0.0, 0.0, 16.0, 16.0)
+const START_MENU_SELECTOR_BLUE_RECT := Rect2(16.0, 0.0, 16.0, 16.0)
+const START_MENU_SELECTOR_FLASH_INTERVAL := 0.18
 const START_MENU_MAP_CELL_SIZE := Vector2(8.0, 8.0)
 const START_MENU_MAP_ORIGIN := Vector2(128.0, 103.0)
 const START_MENU_USE_B_ITEM_POSITION := Vector2(68.0, 55.0)
-const START_MENU_INVENTORY_BOMB_POSITION := Vector2(132.0, 55.0)
+const START_MENU_INVENTORY_BOMB_POSITION := Vector2(156.0, 55.0)
+const START_MENU_INVENTORY_ARROW_POSITION := Vector2(180.0, 55.0)
+const START_MENU_INVENTORY_BOW_POSITION := Vector2(188.0, 55.0)
+const START_MENU_SELECTOR_BOMB_POSITION := Vector2(152.0, 55.0)
+const START_MENU_SELECTOR_BOW_POSITION := Vector2(180.0, 55.0)
 const START_MENU_MAP_ICON_POSITION := Vector2(48.0, 119.0)
 const START_MENU_COMPASS_ICON_POSITION := Vector2(44.0, 159.0)
 const BOMB_ICON_VERTICAL_OFFSET := Vector2(0.0, 1.0)
@@ -82,12 +94,17 @@ var start_menu_root: Node2D
 var start_menu_panel_sprite: Sprite2D
 var start_menu_use_b_item_sprite: Sprite2D
 var start_menu_inventory_bomb_sprite: Sprite2D
+var start_menu_inventory_arrow_sprite: Sprite2D
+var start_menu_inventory_bow_sprite: Sprite2D
+var start_menu_selector_sprite: Sprite2D
 var start_menu_map_icon_sprite: Sprite2D
 var start_menu_compass_icon_sprite: Sprite2D
 var start_menu_map_sprites := {}
 var start_menu_is_open := false
 var start_menu_is_animating := false
 var start_menu_hides_gameplay_item_slots := false
+var start_menu_selector_flash_time := 0.0
+var start_menu_selector_is_blue := false
 var selected_secondary_item := SECONDARY_ITEM_NONE
 var dynamic_hud_visible := true
 var last_health_halves := 6
@@ -95,6 +112,7 @@ var last_max_health_halves := 6
 var last_rupees := 0
 var last_bombs := 0
 var last_keys := 0
+var last_has_bow := false
 
 
 func _ready() -> void:
@@ -121,6 +139,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_start_menu_selector_flash(delta)
+
 	if not has_dungeon_compass:
 		return
 
@@ -233,8 +253,28 @@ func _create_start_menu_sprites() -> void:
 		START_MENU_INVENTORY_BOMB_POSITION,
 		START_MENU_ITEM_RECT
 	)
-	_configure_as_bomb_icon(start_menu_use_b_item_sprite)
-	_configure_as_bomb_icon(start_menu_inventory_bomb_sprite)
+	_configure_as_bomb_icon(start_menu_inventory_bomb_sprite, START_MENU_INVENTORY_BOMB_POSITION)
+	start_menu_inventory_arrow_sprite = _create_start_menu_placeholder_sprite(
+		"StartMenuInventoryArrow",
+		START_MENU_INVENTORY_ARROW_POSITION,
+		BOW_ARROW_ARROW_RECT
+	)
+	_configure_as_bow_arrow_icon(
+		start_menu_inventory_arrow_sprite,
+		START_MENU_INVENTORY_ARROW_POSITION,
+		BOW_ARROW_ARROW_RECT
+	)
+	start_menu_inventory_bow_sprite = _create_start_menu_placeholder_sprite(
+		"StartMenuInventoryBow",
+		START_MENU_INVENTORY_BOW_POSITION,
+		BOW_ARROW_BOW_RECT
+	)
+	_configure_as_bow_arrow_icon(
+		start_menu_inventory_bow_sprite,
+		START_MENU_INVENTORY_BOW_POSITION,
+		BOW_ARROW_BOW_RECT
+	)
+	start_menu_selector_sprite = _create_start_menu_selector_sprite()
 	start_menu_map_icon_sprite = _create_start_menu_placeholder_sprite(
 		"StartMenuMapIcon",
 		START_MENU_MAP_ICON_POSITION,
@@ -268,10 +308,36 @@ func _create_start_menu_placeholder_sprite(
 	return placeholder_sprite
 
 
-func _configure_as_bomb_icon(sprite_to_configure: Sprite2D) -> void:
+func _create_start_menu_selector_sprite() -> Sprite2D:
+	var selector_sprite := Sprite2D.new()
+	selector_sprite.name = "StartMenuItemSelector"
+	selector_sprite.texture = START_MENU_SELECTOR_TEXTURE
+	selector_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	selector_sprite.centered = false
+	selector_sprite.region_enabled = true
+	selector_sprite.region_rect = START_MENU_SELECTOR_RED_RECT
+	selector_sprite.position = START_MENU_SELECTOR_BOMB_POSITION
+	selector_sprite.z_index = 2
+	selector_sprite.visible = false
+	start_menu_root.add_child(selector_sprite)
+	return selector_sprite
+
+
+func _configure_as_bomb_icon(sprite_to_configure: Sprite2D, sprite_position: Vector2) -> void:
 	sprite_to_configure.texture = HUD_BOMB_TEXTURE
 	sprite_to_configure.region_enabled = false
-	sprite_to_configure.position += BOMB_ICON_VERTICAL_OFFSET
+	sprite_to_configure.position = sprite_position + BOMB_ICON_VERTICAL_OFFSET
+
+
+func _configure_as_bow_arrow_icon(
+	sprite_to_configure: Sprite2D,
+	sprite_position: Vector2,
+	sprite_region: Rect2
+) -> void:
+	sprite_to_configure.texture = HUD_BOW_ARROW_TEXTURE
+	sprite_to_configure.region_enabled = true
+	sprite_to_configure.region_rect = sprite_region
+	sprite_to_configure.position = sprite_position
 
 
 func _create_start_menu_map_sprites() -> void:
@@ -327,14 +393,29 @@ func _create_minimap_sprites() -> void:
 func _create_secondary_item_sprite() -> void:
 	secondary_item_slot_sprite = Sprite2D.new()
 	secondary_item_slot_sprite.name = "BButtonBomb"
-	secondary_item_slot_sprite.texture = HUD_BOMB_TEXTURE
 	secondary_item_slot_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	secondary_item_slot_sprite.centered = false
-	secondary_item_slot_sprite.position = secondary_slot_position
 	secondary_item_slot_sprite.z_index = 110
 	secondary_item_slot_sprite.visible = false
 	add_child(secondary_item_slot_sprite)
 	dynamic_sprites.append(secondary_item_slot_sprite)
+	_configure_gameplay_secondary_icon(SECONDARY_ITEM_BOMB)
+
+
+func _configure_gameplay_secondary_icon(item_id: String) -> void:
+	if secondary_item_slot_sprite == null:
+		return
+
+	match item_id:
+		SECONDARY_ITEM_BOW:
+			secondary_item_slot_sprite.texture = HUD_BOW_ARROW_TEXTURE
+			secondary_item_slot_sprite.region_enabled = true
+			secondary_item_slot_sprite.region_rect = BOW_ARROW_ARROW_RECT
+			secondary_item_slot_sprite.position = secondary_slot_position
+		_:
+			secondary_item_slot_sprite.texture = HUD_BOMB_TEXTURE
+			secondary_item_slot_sprite.region_enabled = false
+			secondary_item_slot_sprite.position = secondary_slot_position
 
 
 func _create_minimap_marker_sprite(sprite_name: String) -> Sprite2D:
@@ -389,6 +470,8 @@ func _connect_inventory_state() -> void:
 		inventory.dungeon_items_changed.connect(_on_dungeon_items_changed)
 	if inventory.has_signal("secondary_item_changed"):
 		inventory.secondary_item_changed.connect(_on_secondary_item_changed)
+	if inventory.has_signal("secondary_items_changed"):
+		inventory.secondary_items_changed.connect(_on_secondary_items_changed)
 
 	_on_inventory_counters_changed(
 		int(inventory.call("get_rupees")),
@@ -399,6 +482,8 @@ func _connect_inventory_state() -> void:
 		bool(inventory.call("get_has_dungeon_map")),
 		bool(inventory.call("get_has_dungeon_compass"))
 	)
+	if inventory.has_method("get_has_bow"):
+		_on_secondary_items_changed(bool(inventory.call("get_has_bow")))
 	_on_secondary_item_changed(str(inventory.call("get_selected_secondary_item")))
 
 
@@ -425,6 +510,13 @@ func _on_dungeon_items_changed(new_has_map: bool, new_has_compass: bool) -> void
 
 func _on_secondary_item_changed(item_id: String) -> void:
 	selected_secondary_item = item_id
+	_validate_secondary_item_selection()
+	_update_gameplay_item_slot_visibility()
+	_update_start_menu_visibility()
+
+
+func _on_secondary_items_changed(new_has_bow: bool) -> void:
+	last_has_bow = new_has_bow
 	_validate_secondary_item_selection()
 	_update_gameplay_item_slot_visibility()
 	_update_start_menu_visibility()
@@ -555,14 +647,73 @@ func _update_start_menu_visibility() -> void:
 		return
 
 	var has_bomb_item := _get_available_secondary_items().has(SECONDARY_ITEM_BOMB)
+	var has_bow_item := _get_available_secondary_items().has(SECONDARY_ITEM_BOW)
 	start_menu_inventory_bomb_sprite.visible = dynamic_hud_visible and has_bomb_item
-	start_menu_use_b_item_sprite.visible = dynamic_hud_visible and selected_secondary_item == SECONDARY_ITEM_BOMB and has_bomb_item
+	start_menu_inventory_arrow_sprite.visible = dynamic_hud_visible and has_bow_item
+	start_menu_inventory_bow_sprite.visible = dynamic_hud_visible and has_bow_item
+	_update_start_menu_use_b_item_visibility(has_bomb_item, has_bow_item)
+	_update_start_menu_selector_visibility(has_bomb_item, has_bow_item)
 	start_menu_map_icon_sprite.visible = dynamic_hud_visible and has_dungeon_map
 	start_menu_compass_icon_sprite.visible = dynamic_hud_visible and has_dungeon_compass
 
 	for map_coord in start_menu_map_sprites.keys():
 		var map_sprite := start_menu_map_sprites[map_coord] as Sprite2D
 		map_sprite.visible = dynamic_hud_visible and has_dungeon_map and minimap_room_half_coords.has(map_coord)
+
+
+func _update_start_menu_use_b_item_visibility(has_bomb_item: bool, has_bow_item: bool) -> void:
+	if start_menu_use_b_item_sprite == null:
+		return
+
+	var should_show_bomb := selected_secondary_item == SECONDARY_ITEM_BOMB and has_bomb_item
+	var should_show_bow := selected_secondary_item == SECONDARY_ITEM_BOW and has_bow_item
+	start_menu_use_b_item_sprite.visible = dynamic_hud_visible and (should_show_bomb or should_show_bow)
+	if should_show_bomb:
+		_configure_as_bomb_icon(start_menu_use_b_item_sprite, START_MENU_USE_B_ITEM_POSITION)
+	elif should_show_bow:
+		_configure_as_bow_arrow_icon(
+			start_menu_use_b_item_sprite,
+			START_MENU_USE_B_ITEM_POSITION,
+			BOW_ARROW_ARROW_RECT
+		)
+
+
+func _update_start_menu_selector_visibility(has_bomb_item: bool, has_bow_item: bool) -> void:
+	if start_menu_selector_sprite == null:
+		return
+
+	var should_show_bomb := selected_secondary_item == SECONDARY_ITEM_BOMB and has_bomb_item
+	var should_show_bow := selected_secondary_item == SECONDARY_ITEM_BOW and has_bow_item
+	start_menu_selector_sprite.visible = dynamic_hud_visible and (should_show_bomb or should_show_bow)
+	if should_show_bomb:
+		start_menu_selector_sprite.position = START_MENU_SELECTOR_BOMB_POSITION
+	elif should_show_bow:
+		start_menu_selector_sprite.position = START_MENU_SELECTOR_BOW_POSITION
+	_update_start_menu_selector_frame()
+
+
+func _update_start_menu_selector_flash(delta: float) -> void:
+	if start_menu_selector_sprite == null or not start_menu_selector_sprite.visible:
+		return
+
+	start_menu_selector_flash_time += delta
+	if start_menu_selector_flash_time < START_MENU_SELECTOR_FLASH_INTERVAL:
+		return
+
+	start_menu_selector_flash_time = 0.0
+	start_menu_selector_is_blue = not start_menu_selector_is_blue
+	_update_start_menu_selector_frame()
+
+
+func _update_start_menu_selector_frame() -> void:
+	if start_menu_selector_sprite == null:
+		return
+
+	start_menu_selector_sprite.region_rect = (
+		START_MENU_SELECTOR_BLUE_RECT
+		if start_menu_selector_is_blue
+		else START_MENU_SELECTOR_RED_RECT
+	)
 
 
 func _set_gameplay_item_slots_hidden_for_start_menu(should_hide: bool) -> void:
@@ -576,11 +727,15 @@ func _update_gameplay_item_slot_visibility() -> void:
 			slot_sprite.visible = dynamic_hud_visible and not start_menu_hides_gameplay_item_slots
 
 	if secondary_item_slot_sprite != null:
+		_configure_gameplay_secondary_icon(selected_secondary_item)
+		var selected_item_is_available := (
+			(selected_secondary_item == SECONDARY_ITEM_BOMB and last_bombs > 0)
+			or (selected_secondary_item == SECONDARY_ITEM_BOW and last_has_bow)
+		)
 		secondary_item_slot_sprite.visible = (
 			dynamic_hud_visible
 			and not start_menu_hides_gameplay_item_slots
-			and selected_secondary_item == SECONDARY_ITEM_BOMB
-			and last_bombs > 0
+			and selected_item_is_available
 		)
 
 
@@ -588,6 +743,8 @@ func _get_available_secondary_items() -> Array[String]:
 	var available_items: Array[String] = []
 	if last_bombs > 0:
 		available_items.append(SECONDARY_ITEM_BOMB)
+	if last_has_bow:
+		available_items.append(SECONDARY_ITEM_BOW)
 
 	return available_items
 

@@ -44,6 +44,7 @@ const MINIMAP_COLUMNS := 8
 const MINIMAP_HALF_ROWS := 8
 const SIDESCROLLER_ROOM_NAME := "sidescroller"
 const TRIFORCE_ROOM_NAME := "triforce"
+const ITEM_PICKUP_GROUP := "dungeon_item_pickup"
 const START_MENU_KEYS := [
 	KEY_ENTER,
 	KEY_TAB,
@@ -61,6 +62,7 @@ const START_MENU_NEXT_KEYS := [
 	KEY_S,
 ]
 const SECONDARY_ITEM_BOMB := "bomb"
+const SECONDARY_ITEM_BOW := "bow"
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
@@ -75,7 +77,10 @@ const SECONDARY_ITEM_BOMB := "bomb"
 @export var room_slide_duration := 2.0
 @export var scroll_pause_duration := 0.08
 @export var stair_fade_duration := 0.18
+@export var starting_rupees := 20
 @export var starting_bombs := 5
+@export var starting_has_bow := false
+@export var item_pickup_hold_duration := 1.0
 @export var stair_room17_coords := Vector2i(-1, -5)
 @export var stair_sidescroller_coords := Vector2i(-2, -5)
 @export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
@@ -105,6 +110,7 @@ var transition_entry_y := DOOR_CENTER_Y
 var available_room_coords := {}
 var start_menu_active := false
 var start_menu_animating := false
+var item_pickup_sequence_active := false
 var menu_paused_process_nodes := {}
 var game_over_active := false
 var game_over_red_overlay: ColorRect
@@ -118,6 +124,7 @@ func _ready() -> void:
 	_remove_embedded_scene_helpers()
 	_refresh_available_room_coords()
 	_prepare_dungeon_entry_inventory()
+	_connect_item_pickups()
 	_configure_hud_minimap()
 	_sync_hud_minimap_current_room()
 	_create_stair_fade_overlay()
@@ -145,6 +152,8 @@ func _input(event: InputEvent) -> void:
 
 	if game_over_active:
 		return
+	if item_pickup_sequence_active:
+		return
 
 	if _keycode_is_in_list(key_event.keycode, START_MENU_KEYS):
 		_toggle_start_menu()
@@ -164,6 +173,8 @@ func _input(event: InputEvent) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if game_over_active:
+		return
+	if item_pickup_sequence_active:
 		return
 	if transitioning:
 		return
@@ -505,6 +516,59 @@ func _move_start_menu_selection(direction: int) -> void:
 		hud_layer.move_start_menu_selection(direction)
 
 
+func _connect_item_pickups() -> void:
+	for pickup in get_tree().get_nodes_in_group(ITEM_PICKUP_GROUP):
+		if not pickup is Node:
+			continue
+		if not pickup.has_signal("picked_up"):
+			continue
+
+		var callback := Callable(self, "_on_item_pickup_picked_up")
+		if not pickup.is_connected("picked_up", callback):
+			pickup.connect("picked_up", callback)
+
+
+func _on_item_pickup_picked_up(pickup: Node) -> void:
+	if item_pickup_sequence_active or game_over_active:
+		return
+
+	_run_item_pickup_sequence(pickup)
+
+
+func _run_item_pickup_sequence(pickup: Node) -> void:
+	item_pickup_sequence_active = true
+	_set_gameplay_menu_paused(true)
+
+	if player.has_method("begin_item_get_pose"):
+		player.call("begin_item_get_pose", _get_pickup_hold_texture(pickup), _get_pickup_hold_region_rect(pickup))
+
+	await get_tree().create_timer(item_pickup_hold_duration).timeout
+
+	if player.has_method("end_item_get_pose"):
+		player.call("end_item_get_pose")
+
+	_set_gameplay_menu_paused(false)
+	item_pickup_sequence_active = false
+
+
+func _get_pickup_hold_texture(pickup: Node) -> Texture2D:
+	if pickup != null and pickup.has_method("get_hold_texture"):
+		var texture = pickup.call("get_hold_texture")
+		if texture is Texture2D:
+			return texture
+
+	return null
+
+
+func _get_pickup_hold_region_rect(pickup: Node) -> Rect2:
+	if pickup != null and pickup.has_method("get_hold_region_rect"):
+		var region_rect = pickup.call("get_hold_region_rect")
+		if region_rect is Rect2:
+			return region_rect
+
+	return Rect2()
+
+
 func _set_gameplay_menu_paused(is_paused: bool) -> void:
 	if player.has_method("set_menu_paused"):
 		player.set_menu_paused(is_paused)
@@ -520,6 +584,7 @@ func _set_process_groups_menu_paused(is_paused: bool) -> void:
 		for group_name in [
 			ROOM_ENEMY_GROUP,
 			"player_sword_beam",
+			"player_arrow",
 			"placed_bomb",
 		]:
 			for node in get_tree().get_nodes_in_group(group_name):
@@ -647,9 +712,13 @@ func _prepare_dungeon_entry_inventory() -> void:
 	if inventory.has_method("get_keys"):
 		keys = int(inventory.call("get_keys"))
 	if inventory.has_method("set_counts"):
-		inventory.call("set_counts", rupees, starting_bombs, keys)
+		inventory.call("set_counts", maxi(rupees, starting_rupees), starting_bombs, keys)
+	if inventory.has_method("set_has_bow"):
+		inventory.call("set_has_bow", starting_has_bow)
 	if starting_bombs > 0 and inventory.has_method("set_selected_secondary_item"):
 		inventory.call("set_selected_secondary_item", SECONDARY_ITEM_BOMB)
+	elif starting_has_bow and inventory.has_method("set_selected_secondary_item"):
+		inventory.call("set_selected_secondary_item", SECONDARY_ITEM_BOW)
 
 
 func _on_player_died() -> void:
@@ -728,6 +797,7 @@ func _play_death_poof() -> void:
 func _clear_gameplay_nodes_for_game_over() -> void:
 	for group_name in [
 		"player_sword_beam",
+		"player_arrow",
 		"placed_bomb",
 	]:
 		for node in get_tree().get_nodes_in_group(group_name):

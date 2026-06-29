@@ -37,6 +37,7 @@ enum EnemyState {
 @export var room_bounds := Rect2(Vector2(32.0, 32.0), Vector2(192.0, 120.0))
 @export var room_edge_padding := 8.0
 @export var contact_damage_halves := 1
+@export var health_units := 1
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -53,11 +54,13 @@ var appear_time := 0.0
 var death_time := 0.0
 var flight_time := 0.0
 var flap_time := 0.0
+var health_units_remaining := 1
 
 
 func _ready() -> void:
 	add_to_group(ROOM_ENEMY_GROUP)
 	spawn_position = position
+	health_units_remaining = maxi(health_units, 1)
 	rng.randomize()
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
@@ -123,11 +126,13 @@ func get_player_contact_damage_halves() -> int:
 	return contact_damage_halves
 
 
-func receive_player_attack(_attacker: Node) -> void:
+func receive_player_attack(_attacker: Node, damage_units := 1) -> void:
 	if not can_be_hit_by_player_attack():
 		return
 
-	_enter_dying()
+	health_units_remaining = maxi(health_units_remaining - maxi(damage_units, 1), 0)
+	if health_units_remaining <= 0:
+		_enter_dying()
 
 
 func is_defeated() -> bool:
@@ -137,6 +142,7 @@ func is_defeated() -> bool:
 func _enter_appearing() -> void:
 	state = EnemyState.APPEARING
 	velocity = Vector2.ZERO
+	health_units_remaining = maxi(health_units, 1)
 	appear_time = 0.0
 	_set_sprite_frame(APPEAR_TEXTURE, 0)
 

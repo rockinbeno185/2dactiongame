@@ -12,6 +12,7 @@ const BLOCKER_REVEAL_FRAMES_FROM_END := 4
 const EXPLOSION_CLOUD_COUNT := 3
 const EXPLOSION_FRAME_SIZE := Vector2(16.0, 16.0)
 const EXPLOSION_FRAME_STEP_X := 17.0
+const BOMB_DAMAGE_UNITS := 4
 const EXPLOSION_FRAME_FIRST := 0
 const EXPLOSION_FRAME_LAST := 2
 const FLASH_STRENGTH := 0.9
@@ -239,7 +240,7 @@ func _apply_enemy_hits() -> void:
 		var enemy_rect: Rect2 = enemy.call("get_player_attack_hurt_rect")
 		if _rects_intersect_any(explosion_rects, enemy_rect):
 			damaged_targets.append(enemy)
-			enemy.call("receive_player_attack", self)
+			_deal_damage(enemy)
 
 
 func _apply_blocker_hits() -> void:
@@ -273,3 +274,16 @@ func _rects_intersect_any(rects: Array[Rect2], target_rect: Rect2) -> bool:
 			return true
 
 	return false
+
+
+func _deal_damage(enemy: Node) -> void:
+	for method_info in enemy.get_method_list():
+		if str(method_info.get("name", "")) != "receive_player_attack":
+			continue
+
+		var args: Array = method_info.get("args", [])
+		if args.size() >= 2:
+			enemy.call("receive_player_attack", self, BOMB_DAMAGE_UNITS)
+			return
+
+	enemy.call("receive_player_attack", self)

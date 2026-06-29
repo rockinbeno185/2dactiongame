@@ -3,12 +3,14 @@ extends Node
 signal counters_changed(rupees: int, bombs: int, keys: int)
 signal dungeon_items_changed(has_map: bool, has_compass: bool)
 signal secondary_item_changed(item_id: String)
+signal secondary_items_changed(has_bow: bool)
 
 var rupees := 0
 var bombs := 0
 var keys := 0
 var has_dungeon_map := false
 var has_dungeon_compass := false
+var has_bow := false
 var selected_secondary_item := ""
 
 
@@ -36,6 +38,10 @@ func get_selected_secondary_item() -> String:
 	return selected_secondary_item
 
 
+func get_has_bow() -> bool:
+	return has_bow
+
+
 func set_counts(new_rupees: int, new_bombs: int, new_keys: int) -> void:
 	rupees = maxi(new_rupees, 0)
 	bombs = maxi(new_bombs, 0)
@@ -46,6 +52,19 @@ func set_counts(new_rupees: int, new_bombs: int, new_keys: int) -> void:
 func add_rupees(amount: int) -> void:
 	rupees = maxi(rupees + amount, 0)
 	_emit_counters_changed()
+
+
+func can_spend_rupees(amount := 1) -> bool:
+	return amount > 0 and rupees >= amount
+
+
+func spend_rupees(amount := 1) -> bool:
+	if not can_spend_rupees(amount):
+		return false
+
+	rupees -= amount
+	_emit_counters_changed()
+	return true
 
 
 func add_bombs(amount: int) -> void:
@@ -107,6 +126,14 @@ func set_has_dungeon_compass(new_has_compass: bool) -> void:
 
 	has_dungeon_compass = new_has_compass
 	_emit_dungeon_items_changed()
+
+
+func set_has_bow(new_has_bow: bool) -> void:
+	if has_bow == new_has_bow:
+		return
+
+	has_bow = new_has_bow
+	secondary_items_changed.emit(has_bow)
 
 
 func set_selected_secondary_item(item_id: String) -> void:
