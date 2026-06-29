@@ -12,6 +12,8 @@ Current local enemy placeholders:
 
 Current local player placeholders:
 
+- `bomb.png` - temporary bomb item and HUD icon placeholder.
+- `link_use_item.png` - temporary three-frame secondary-item-use player sprite sheet.
 - `woodsword_attack_sprites.png` - temporary directional sword-attack study sprite sheet.
 - `hud_sword.png` - temporary equipped sword HUD icon.
 - `hearts_hp.png` - temporary empty/half/full heart HUD sprite sheet.

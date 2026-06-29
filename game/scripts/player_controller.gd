@@ -10,16 +10,25 @@ signal died
 @export var damage_knockback_distance := 40.0
 @export var damage_knockback_duration := 0.22
 @export var damage_palette_frame_duration := 0.08
+@export var secondary_item_use_duration := 0.18
+@export var bomb_placement_distance := 16.0
+@export var inventory_state_path := NodePath("/root/InventoryState")
 
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
 const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
+const ITEM_USE_ATLAS := preload("res://assets/placeholders/link_use_item.png")
 const ENEMY_DEATH_TEXTURE := preload("res://assets/placeholders/enemy_death.png")
 const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const SWORD_BEAM_SCRIPT := preload("res://scripts/sword_beam.gd")
+const BOMB_SCRIPT := preload("res://scripts/bomb.gd")
 const ROOM_ENEMY_GROUP := "room_enemy"
+const SECONDARY_ITEM_BOMB := "bomb"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
 const WALK_SPRITE_POSITION := Vector2(0.0, -7.0)
+const ITEM_USE_FRAME_SIZE := Vector2i(18, 19)
+const ITEM_USE_SPRITE_POSITION := Vector2(0.0, -7.5)
+const BOMB_PLACEMENT_ORIGIN_OFFSET := Vector2(0.0, -8.0)
 const DEATH_POOF_FRAME_SIZE := Vector2i(16, 16)
 const DEATH_POOF_FRAME_STEP_X := 16
 const DEATH_SPIN_DIRECTIONS := [
@@ -69,6 +78,11 @@ const ATTACK_KEYS := [
 	KEY_SPACE,
 	KEY_J,
 ]
+const SECONDARY_ITEM_KEYS := [
+	KEY_K,
+	KEY_X,
+	KEY_B,
+]
 const ATTACK_DOWN_RECTS := [
 	Rect2(1.0, 2.0, 16.0, 15.0),
 	Rect2(18.0, 2.0, 16.0, 27.0),
@@ -100,6 +114,10 @@ var attack_frame_index := 0
 var attack_facing := Vector2.DOWN
 var attack_was_pressed := false
 var attack_hit_targets := []
+var is_using_secondary_item := false
+var secondary_item_time := 0.0
+var secondary_item_facing := Vector2.DOWN
+var secondary_item_was_pressed := false
 var health_halves := 6
 var contact_damage_cooldown_remaining := 0.0
 var damage_knockback_time_remaining := 0.0
@@ -135,6 +153,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var attack_pressed := is_attack_button_pressed()
+	var secondary_item_pressed := is_secondary_item_button_pressed()
 
 	_update_contact_damage_cooldown(delta)
 
@@ -143,8 +162,13 @@ func _physics_process(delta: float) -> void:
 	elif is_attacking:
 		velocity = Vector2.ZERO
 		_update_attack(delta)
+	elif is_using_secondary_item:
+		velocity = Vector2.ZERO
+		_update_secondary_item_use(delta)
 	elif controls_enabled:
 		if attack_pressed and not attack_was_pressed and try_attack():
+			velocity = Vector2.ZERO
+		elif secondary_item_pressed and not secondary_item_was_pressed and try_use_secondary_item():
 			velocity = Vector2.ZERO
 		else:
 			var input_vector := _read_cardinal_input()
@@ -158,6 +182,7 @@ func _physics_process(delta: float) -> void:
 	_apply_enemy_contact_damage()
 
 	attack_was_pressed = attack_pressed
+	secondary_item_was_pressed = secondary_item_pressed
 
 
 func set_controls_enabled(is_enabled: bool) -> void:
@@ -170,6 +195,7 @@ func set_controls_enabled(is_enabled: bool) -> void:
 	else:
 		velocity = Vector2.ZERO
 		_cancel_attack()
+		_cancel_secondary_item_use()
 
 
 func set_menu_paused(is_paused: bool) -> void:
@@ -177,6 +203,7 @@ func set_menu_paused(is_paused: bool) -> void:
 	if menu_paused:
 		velocity = Vector2.ZERO
 		_cancel_attack()
+		_cancel_secondary_item_use()
 
 
 func set_scripted_walk_direction(direction: Vector2) -> void:
@@ -186,7 +213,13 @@ func set_scripted_walk_direction(direction: Vector2) -> void:
 
 
 func try_attack() -> bool:
-	if death_sequence_active or not controls_enabled or is_attacking or damage_knockback_time_remaining > 0.0:
+	if (
+		death_sequence_active
+		or not controls_enabled
+		or is_attacking
+		or is_using_secondary_item
+		or damage_knockback_time_remaining > 0.0
+	):
 		return false
 
 	_start_attack()
@@ -194,7 +227,7 @@ func try_attack() -> bool:
 
 
 func is_attack_locked() -> bool:
-	return is_attacking
+	return is_attacking or is_using_secondary_item
 
 
 func is_attack_button_pressed() -> bool:
@@ -203,6 +236,35 @@ func is_attack_button_pressed() -> bool:
 			return true
 
 	return false
+
+
+func is_secondary_item_button_pressed() -> bool:
+	for key in SECONDARY_ITEM_KEYS:
+		if Input.is_key_pressed(key):
+			return true
+
+	return false
+
+
+func try_use_secondary_item() -> bool:
+	if (
+		death_sequence_active
+		or not controls_enabled
+		or is_attacking
+		or is_using_secondary_item
+		or damage_knockback_time_remaining > 0.0
+	):
+		return false
+	if _get_selected_secondary_item() != SECONDARY_ITEM_BOMB:
+		return false
+	if get_parent() == null:
+		return false
+	if not _spend_bomb():
+		return false
+
+	_start_secondary_item_use()
+	_spawn_bomb()
+	return true
 
 
 func get_health_halves() -> int:
@@ -308,6 +370,7 @@ func _setup_damage_palette_material() -> void:
 
 func _start_damage_response(source: Node) -> void:
 	_cancel_attack()
+	_cancel_secondary_item_use()
 
 	damage_knockback_direction = _get_damage_knockback_direction(source)
 	if (
@@ -329,6 +392,7 @@ func _start_damage_response(source: Node) -> void:
 
 func _start_death_response() -> void:
 	_cancel_attack()
+	_cancel_secondary_item_use()
 	death_sequence_active = true
 	death_monochrome_enabled = false
 	controls_enabled = false
@@ -504,6 +568,85 @@ func _get_sword_beam_start_position() -> Vector2:
 	return global_position + Vector2(9.0, -7.0)
 
 
+func _start_secondary_item_use() -> void:
+	velocity = Vector2.ZERO
+	is_using_secondary_item = true
+	secondary_item_time = 0.0
+	secondary_item_facing = last_facing
+	if secondary_item_facing == Vector2.ZERO:
+		secondary_item_facing = Vector2.DOWN
+	animation_time = 0.0
+	_update_secondary_item_sprite()
+
+
+func _update_secondary_item_use(delta: float) -> void:
+	secondary_item_time += delta
+	if secondary_item_time >= secondary_item_use_duration:
+		_finish_secondary_item_use()
+		return
+
+	_update_secondary_item_sprite()
+
+
+func _finish_secondary_item_use() -> void:
+	is_using_secondary_item = false
+	secondary_item_time = 0.0
+	_update_walk_sprite(Vector2.ZERO, 0.0)
+
+
+func _cancel_secondary_item_use() -> void:
+	if not is_using_secondary_item:
+		return
+
+	_finish_secondary_item_use()
+
+
+func _spawn_bomb() -> void:
+	var bomb_parent := get_parent()
+	if bomb_parent == null:
+		return
+
+	var bomb = BOMB_SCRIPT.new()
+	bomb_parent.add_child(bomb)
+	bomb.call("place", _get_bomb_placement_position(), self)
+
+
+func _get_bomb_placement_position() -> Vector2:
+	var facing := last_facing
+	if facing == Vector2.ZERO:
+		facing = Vector2.DOWN
+
+	return global_position + BOMB_PLACEMENT_ORIGIN_OFFSET + facing * bomb_placement_distance
+
+
+func _get_selected_secondary_item() -> String:
+	var inventory := get_node_or_null(inventory_state_path)
+	if inventory == null or not inventory.has_method("get_selected_secondary_item"):
+		return ""
+
+	return str(inventory.call("get_selected_secondary_item"))
+
+
+func _spend_bomb() -> bool:
+	var inventory := get_node_or_null(inventory_state_path)
+	if inventory == null:
+		push_warning(name + " could not find InventoryState.")
+		return false
+	if inventory.has_method("spend_bombs"):
+		return bool(inventory.call("spend_bombs", 1))
+
+	if not inventory.has_method("get_bombs") or not inventory.has_method("add_bombs"):
+		push_warning(name + " could not spend bombs from InventoryState.")
+		return false
+
+	var current_bombs := int(inventory.call("get_bombs"))
+	if current_bombs < 1:
+		return false
+
+	inventory.call("add_bombs", -1)
+	return true
+
+
 func _get_attack_hit_rect() -> Rect2:
 	var local_hitbox := _get_attack_frame_hit_rect()
 	if attack_facing.y < 0.0:
@@ -632,6 +775,23 @@ func _update_attack_sprite() -> void:
 	sprite.region_rect = frame_rect
 	sprite.flip_h = flip_for_left
 	sprite.position = WALK_SPRITE_POSITION + _get_attack_frame_offset(frame_rect, flip_for_left)
+
+
+func _update_secondary_item_sprite() -> void:
+	var frame_index := 0
+	var flip_for_left := false
+	if secondary_item_facing.y < 0.0:
+		frame_index = 2
+	elif secondary_item_facing.x != 0.0:
+		frame_index = 1
+		flip_for_left = secondary_item_facing.x < 0.0
+
+	sprite.texture = ITEM_USE_ATLAS
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(Vector2(frame_index * ITEM_USE_FRAME_SIZE.x, 0), ITEM_USE_FRAME_SIZE)
+	sprite.flip_h = flip_for_left
+	sprite.position = ITEM_USE_SPRITE_POSITION
 
 
 func _get_attack_frame_offset(frame_rect: Rect2, flip_for_left: bool) -> Vector2:

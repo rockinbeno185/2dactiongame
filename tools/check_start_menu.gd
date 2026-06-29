@@ -38,6 +38,9 @@ func _initialize() -> void:
 	if (hud_layer.get_node("AButtonSword") as Sprite2D).visible:
 		_fail(root, "Normal HUD item slot stayed visible when the start-menu animation began.")
 		return
+	if (hud_layer.get_node("BButtonBomb") as Sprite2D).visible:
+		_fail(root, "Normal HUD bomb slot stayed visible when the start-menu animation began.")
+		return
 
 	if not await _wait_for_menu_state(root, true):
 		return
@@ -54,6 +57,9 @@ func _initialize() -> void:
 	await process_frame
 	if (hud_layer.get_node("AButtonSword") as Sprite2D).visible:
 		_fail(root, "Normal HUD item slot reappeared before the close animation finished.")
+		return
+	if (hud_layer.get_node("BButtonBomb") as Sprite2D).visible:
+		_fail(root, "Normal HUD bomb slot reappeared before the close animation finished.")
 		return
 
 	if not await _wait_for_menu_state(root, false):
@@ -75,6 +81,7 @@ func _check_initial_state(root: Node, hud_layer: CanvasLayer) -> bool:
 	var passed := hud_layer.offset == CLOSED_MENU_OFFSET
 	passed = passed and start_menu.position == START_MENU_ROOT_POSITION
 	passed = passed and (hud_layer.get_node("AButtonSword") as Sprite2D).visible
+	passed = passed and (hud_layer.get_node("BButtonBomb") as Sprite2D).visible
 	passed = passed and not map_icon.visible
 	passed = passed and not compass_icon.visible
 	passed = passed and _count_visible_start_menu_map_cells(start_menu) == 0
@@ -97,6 +104,7 @@ func _check_open_state(root: Node, hud_layer: CanvasLayer) -> bool:
 	passed = passed and bool(player.get("menu_paused"))
 	passed = passed and not bool(player.get("controls_enabled"))
 	passed = passed and not (hud_layer.get_node("AButtonSword") as Sprite2D).visible
+	passed = passed and not (hud_layer.get_node("BButtonBomb") as Sprite2D).visible
 	passed = passed and use_b_item.visible
 	passed = passed and inventory_bomb.visible
 	passed = passed and _count_visible_start_menu_map_cells(start_menu) == 0
@@ -156,6 +164,7 @@ func _check_closed_state(root: Node, hud_layer: CanvasLayer) -> bool:
 	passed = passed and not bool(player.get("menu_paused"))
 	passed = passed and bool(player.get("controls_enabled"))
 	passed = passed and (hud_layer.get_node("AButtonSword") as Sprite2D).visible
+	passed = passed and (hud_layer.get_node("BButtonBomb") as Sprite2D).visible
 
 	if not passed:
 		_fail(root, "Start menu close animation did not return to normal play.")

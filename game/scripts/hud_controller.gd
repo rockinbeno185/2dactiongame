@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 @export var player_path: NodePath = NodePath("../Player")
+@export var secondary_slot_position := Vector2(128.0, 33.0)
 @export var sword_slot_position := Vector2(152.0, 32.0)
 @export var first_heart_position := Vector2(176.0, 40.0)
 @export var heart_slot_size := Vector2(8.0, 8.0)
@@ -16,6 +17,7 @@ extends CanvasLayer
 @export var start_menu_panel_x_offset := 0.0
 
 const HUD_SWORD_TEXTURE := preload("res://assets/placeholders/hud_sword.png")
+const HUD_BOMB_TEXTURE := preload("res://assets/placeholders/bomb.png")
 const HEARTS_TEXTURE := preload("res://assets/placeholders/hearts_hp.png")
 const NUMBERS_TEXTURE := preload("res://assets/placeholders/hud_numbers.png")
 const MINIMAP_ROOM_TEXTURE := preload("res://assets/placeholders/hud_minimap_room_tiles.png")
@@ -54,6 +56,7 @@ const START_MENU_USE_B_ITEM_POSITION := Vector2(68.0, 55.0)
 const START_MENU_INVENTORY_BOMB_POSITION := Vector2(132.0, 55.0)
 const START_MENU_MAP_ICON_POSITION := Vector2(48.0, 119.0)
 const START_MENU_COMPASS_ICON_POSITION := Vector2(44.0, 159.0)
+const BOMB_ICON_VERTICAL_OFFSET := Vector2(0.0, 1.0)
 
 var dynamic_sprites: Array[CanvasItem] = []
 var heart_sprites: Array[Sprite2D] = []
@@ -62,6 +65,7 @@ var rupee_counter_sprites: Array[Sprite2D] = []
 var key_counter_sprites: Array[Sprite2D] = []
 var bomb_counter_sprites: Array[Sprite2D] = []
 var gameplay_item_slot_sprites: Array[CanvasItem] = []
+var secondary_item_slot_sprite: Sprite2D
 var minimap_cell_sprites := {}
 var minimap_cell_masks := {}
 var minimap_room_half_coords: Array[Vector2i] = []
@@ -96,6 +100,7 @@ var last_keys := 0
 func _ready() -> void:
 	offset = Vector2.ZERO
 	_create_start_menu_sprites()
+	_create_secondary_item_sprite()
 	_create_sword_sprite()
 	_create_minimap_sprites()
 	level_digit_sprite = _create_number_sprite("LevelNumber", level_digit_position)
@@ -228,6 +233,8 @@ func _create_start_menu_sprites() -> void:
 		START_MENU_INVENTORY_BOMB_POSITION,
 		START_MENU_ITEM_RECT
 	)
+	_configure_as_bomb_icon(start_menu_use_b_item_sprite)
+	_configure_as_bomb_icon(start_menu_inventory_bomb_sprite)
 	start_menu_map_icon_sprite = _create_start_menu_placeholder_sprite(
 		"StartMenuMapIcon",
 		START_MENU_MAP_ICON_POSITION,
@@ -259,6 +266,12 @@ func _create_start_menu_placeholder_sprite(
 	placeholder_sprite.visible = false
 	start_menu_root.add_child(placeholder_sprite)
 	return placeholder_sprite
+
+
+func _configure_as_bomb_icon(sprite_to_configure: Sprite2D) -> void:
+	sprite_to_configure.texture = HUD_BOMB_TEXTURE
+	sprite_to_configure.region_enabled = false
+	sprite_to_configure.position += BOMB_ICON_VERTICAL_OFFSET
 
 
 func _create_start_menu_map_sprites() -> void:
@@ -309,6 +322,19 @@ func _create_minimap_sprites() -> void:
 
 	current_marker_sprite = _create_minimap_marker_sprite("CurrentRoomMarker")
 	compass_marker_sprite = _create_minimap_marker_sprite("CompassTriforceMarker")
+
+
+func _create_secondary_item_sprite() -> void:
+	secondary_item_slot_sprite = Sprite2D.new()
+	secondary_item_slot_sprite.name = "BButtonBomb"
+	secondary_item_slot_sprite.texture = HUD_BOMB_TEXTURE
+	secondary_item_slot_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	secondary_item_slot_sprite.centered = false
+	secondary_item_slot_sprite.position = secondary_slot_position
+	secondary_item_slot_sprite.z_index = 110
+	secondary_item_slot_sprite.visible = false
+	add_child(secondary_item_slot_sprite)
+	dynamic_sprites.append(secondary_item_slot_sprite)
 
 
 func _create_minimap_marker_sprite(sprite_name: String) -> Sprite2D:
@@ -384,6 +410,7 @@ func _on_inventory_counters_changed(rupees: int, bombs: int, keys: int) -> void:
 	_update_counter(bomb_counter_sprites, bombs)
 	_update_counter(key_counter_sprites, keys)
 	_validate_secondary_item_selection()
+	_update_gameplay_item_slot_visibility()
 	_update_start_menu_visibility()
 
 
@@ -399,6 +426,7 @@ func _on_dungeon_items_changed(new_has_map: bool, new_has_compass: bool) -> void
 func _on_secondary_item_changed(item_id: String) -> void:
 	selected_secondary_item = item_id
 	_validate_secondary_item_selection()
+	_update_gameplay_item_slot_visibility()
 	_update_start_menu_visibility()
 
 
@@ -546,6 +574,14 @@ func _update_gameplay_item_slot_visibility() -> void:
 	for slot_sprite in gameplay_item_slot_sprites:
 		if slot_sprite != null:
 			slot_sprite.visible = dynamic_hud_visible and not start_menu_hides_gameplay_item_slots
+
+	if secondary_item_slot_sprite != null:
+		secondary_item_slot_sprite.visible = (
+			dynamic_hud_visible
+			and not start_menu_hides_gameplay_item_slots
+			and selected_secondary_item == SECONDARY_ITEM_BOMB
+			and last_bombs > 0
+		)
 
 
 func _get_available_secondary_items() -> Array[String]:

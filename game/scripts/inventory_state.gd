@@ -53,6 +53,19 @@ func add_bombs(amount: int) -> void:
 	_emit_counters_changed()
 
 
+func can_spend_bombs(amount := 1) -> bool:
+	return amount > 0 and bombs >= amount
+
+
+func spend_bombs(amount := 1) -> bool:
+	if not can_spend_bombs(amount):
+		return false
+
+	bombs -= amount
+	_emit_counters_changed()
+	return true
+
+
 func add_keys(amount: int) -> void:
 	keys = maxi(keys + amount, 0)
 	_emit_counters_changed()

@@ -60,6 +60,7 @@ const START_MENU_NEXT_KEYS := [
 	KEY_DOWN,
 	KEY_S,
 ]
+const SECONDARY_ITEM_BOMB := "bomb"
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
@@ -74,6 +75,7 @@ const START_MENU_NEXT_KEYS := [
 @export var room_slide_duration := 2.0
 @export var scroll_pause_duration := 0.08
 @export var stair_fade_duration := 0.18
+@export var starting_bombs := 5
 @export var stair_room17_coords := Vector2i(-1, -5)
 @export var stair_sidescroller_coords := Vector2i(-2, -5)
 @export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
@@ -115,6 +117,7 @@ var stair_fade_overlay: ColorRect
 func _ready() -> void:
 	_remove_embedded_scene_helpers()
 	_refresh_available_room_coords()
+	_prepare_dungeon_entry_inventory()
 	_configure_hud_minimap()
 	_sync_hud_minimap_current_room()
 	_create_stair_fade_overlay()
@@ -517,6 +520,7 @@ func _set_process_groups_menu_paused(is_paused: bool) -> void:
 		for group_name in [
 			ROOM_ENEMY_GROUP,
 			"player_sword_beam",
+			"placed_bomb",
 		]:
 			for node in get_tree().get_nodes_in_group(group_name):
 				if not node is Node:
@@ -631,6 +635,23 @@ func _connect_player_death_signal() -> void:
 		player.died.connect(_on_player_died)
 
 
+func _prepare_dungeon_entry_inventory() -> void:
+	var inventory := get_node_or_null("/root/InventoryState")
+	if inventory == null:
+		return
+
+	var rupees := 0
+	var keys := 0
+	if inventory.has_method("get_rupees"):
+		rupees = int(inventory.call("get_rupees"))
+	if inventory.has_method("get_keys"):
+		keys = int(inventory.call("get_keys"))
+	if inventory.has_method("set_counts"):
+		inventory.call("set_counts", rupees, starting_bombs, keys)
+	if starting_bombs > 0 and inventory.has_method("set_selected_secondary_item"):
+		inventory.call("set_selected_secondary_item", SECONDARY_ITEM_BOMB)
+
+
 func _on_player_died() -> void:
 	if game_over_active:
 		return
@@ -707,6 +728,7 @@ func _play_death_poof() -> void:
 func _clear_gameplay_nodes_for_game_over() -> void:
 	for group_name in [
 		"player_sword_beam",
+		"placed_bomb",
 	]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			if node is Node:
@@ -908,7 +930,9 @@ func _player_is_attack_locked() -> bool:
 
 
 func _player_attack_button_pressed() -> bool:
-	return player.has_method("is_attack_button_pressed") and player.is_attack_button_pressed()
+	if player.has_method("is_attack_button_pressed") and player.is_attack_button_pressed():
+		return true
+	return player.has_method("is_secondary_item_button_pressed") and player.is_secondary_item_button_pressed()
 
 
 func _should_enter_sidescroller_stairs() -> bool:
