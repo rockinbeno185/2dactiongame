@@ -4,9 +4,12 @@ const DUNGEON_SCENE_PATH := "res://scenes/dungeon_test.tscn"
 const ROOM16_SCENE_PATH := "res://scenes/first dungeon/rooms/Room_16.tscn"
 const ROOM12_KEY_PATH := NodePath("World/Room12scene/Room/Pickups/KeyPickup")
 const ROOM16_KEY_PATH := NodePath("World/Room16/Room/KeyDrop")
+const ROOM16_GORIYA_PATH := NodePath("World/Room16/Room/Enemies/GoriyaTest")
 const ROOM12_COORDS := Vector2i(2, -3)
 const ROOM12_KEY_POSITION := Vector2(168.0, 136.0)
 const ROOM16_KEY_POSITION := Vector2(136.0, 56.0)
+const ROOM16_GORIYA_POSITION := Vector2(136.0, 104.0)
+const GORIYA_DEAD_STATE := 6
 const FRAME_LIMIT := 180
 
 
@@ -68,9 +71,17 @@ func _check_dungeon_key_setup() -> bool:
 	if room16_key.visible:
 		return _fail(dungeon, "Room 16 key should stay hidden while the room has no enemies.")
 	if bool(room16_key.get("active")):
-		return _fail(dungeon, "Room 16 key should not be active while the room has no enemies.")
-	if dungeon.get_node_or_null("World/Room16/Room/Enemies") == null:
-		return _fail(dungeon, "Room 16 should have an Enemies container for future clear checks.")
+		return _fail(dungeon, "Room 16 key should not be active while its Goriya is undefeated.")
+
+	var goriya := dungeon.get_node_or_null(ROOM16_GORIYA_PATH) as Node2D
+	if goriya == null:
+		return _fail(dungeon, "Room 16 is missing its placed Goriya enemy.")
+	if not goriya.scene_file_path.ends_with("goriya.tscn"):
+		return _fail(dungeon, "Room 16 GoriyaTest should instance the reusable goriya scene.")
+	if goriya.position != ROOM16_GORIYA_POSITION:
+		return _fail(dungeon, "Room 16 Goriya should sit at local " + str(ROOM16_GORIYA_POSITION) + ".")
+	if goriya.visible:
+		return _fail(dungeon, "Room 16 Goriya should stay hidden before Room 16 is active.")
 
 	var room12_key := dungeon.get_node_or_null(ROOM12_KEY_PATH) as Area2D
 	if room12_key == null:
@@ -102,6 +113,9 @@ func _check_room16_future_enemy_clear_flow() -> bool:
 	root.add_child(room)
 	await process_frame
 	await physics_frame
+
+	var goriya := enemies.get_node("GoriyaTest") as Node
+	goriya.set("state", GORIYA_DEAD_STATE)
 
 	var key_drop := room.get_node("Room/KeyDrop") as Area2D
 	if key_drop.visible:

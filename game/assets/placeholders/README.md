@@ -8,6 +8,8 @@ Current local enemy placeholders:
 
 - `keese_placeholder.png` - temporary two-frame Keese study sprite.
 - `stalfos_placeholder.png` - temporary two-frame Stalfos study sprite.
+- `gel.png` - temporary two-frame Gel study sprite.
+- `goriya_boomerang_placeholder.png` - temporary Goriya and boomerang study sprite sheet.
 - `enemy_appear_placeholder.png` - temporary three-frame enemy poof study sprite.
 - `enemy_death.png` - temporary four-frame non-boss enemy death sprite sheet.
 

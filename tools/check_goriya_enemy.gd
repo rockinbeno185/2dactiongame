@@ -1,0 +1,292 @@
+extends SceneTree
+
+const GORIYA_SCENE_PATH := "res://scenes/enemies/goriya.tscn"
+const BOOMERANG_SCRIPT := preload("res://scripts/goriya_boomerang.gd")
+const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
+const ROOM16_GORIYA_PATH := "World/Room16/Room/Enemies/GoriyaTest"
+const ROOM16_COORDS := Vector2i(0, -5)
+const APPEARING_STATE := 1
+const WALKING_STATE := 2
+const ATTACKING_STATE := 3
+const KNOCKBACK_STATE := 4
+const DEAD_STATE := 6
+const PROJECTILE_RETURNING_STATE := 2
+const FRAME_LIMIT := 240
+
+
+func _initialize() -> void:
+	if not await _check_goriya_behavior():
+		quit(1)
+		return
+	if not await _check_boomerang_player_interactions():
+		quit(1)
+		return
+	if not await _check_room16_placement_and_lifecycle():
+		quit(1)
+		return
+
+	print("Goriya enemy check passed.")
+	quit(0)
+
+
+func _check_goriya_behavior() -> bool:
+	var scene := load(GORIYA_SCENE_PATH) as PackedScene
+	if scene == null:
+		push_error("Could not load " + GORIYA_SCENE_PATH + ".")
+		return false
+
+	var goriya := scene.instantiate() as CharacterBody2D
+	root.add_child(goriya)
+	await process_frame
+
+	goriya.set("appear_frame_duration", 0.01)
+	goriya.set("death_frame_duration", 0.01)
+	goriya.set("attack_interval_range", Vector2(0.02, 0.02))
+	goriya.set("boomerang_outward_tiles", 0.5)
+	goriya.set("boomerang_flight_speed", 256.0)
+	goriya.set("boomerang_return_speed", 256.0)
+	goriya.set("boomerang_pause_duration", 0.01)
+	goriya.set("knockback_duration", 0.01)
+	goriya.set("knockback_stun_duration", 0.02)
+	goriya.call("appear")
+
+	if int(goriya.get("state")) != APPEARING_STATE:
+		return _fail(goriya, "Goriya should begin with the shared enemy appear poof.")
+	if not _check_stats(goriya):
+		return false
+
+	if not await _wait_for_state(goriya, WALKING_STATE):
+		return _fail(goriya, "Goriya did not enter walking after appearing.")
+	if not _check_cardinal_movement(goriya):
+		return _fail(goriya, "Goriya picked a non-cardinal walking direction.")
+
+	if not await _wait_for_state(goriya, ATTACKING_STATE):
+		return _fail(goriya, "Goriya did not start a boomerang attack after its timer.")
+
+	var attack_position := goriya.position
+	await physics_frame
+	if goriya.position.distance_to(attack_position) > 0.01:
+		return _fail(goriya, "Goriya should freeze while its boomerang is active.")
+
+	var boomerang := goriya.call("get_active_boomerang") as Node2D
+	if boomerang == null:
+		return _fail(goriya, "Goriya attack should spawn a boomerang projectile.")
+	if not boomerang.is_in_group("enemy_projectile"):
+		return _fail(goriya, "Goriya boomerang should join the enemy_projectile group.")
+	if not await _check_boomerang_primitive_spin(boomerang):
+		return _fail(goriya, "Goriya boomerang should animate only by sprite frame regions.")
+
+	if not await _wait_for_state(goriya, WALKING_STATE):
+		return _fail(goriya, "Goriya should resume walking after catching its boomerang.")
+
+	if not await _check_three_hit_defeat_and_boomerang_despawn(goriya):
+		return false
+
+	goriya.queue_free()
+	return true
+
+
+func _check_boomerang_player_interactions() -> bool:
+	var dungeon := _make_dungeon()
+	if dungeon == null:
+		return false
+	await process_frame
+	await process_frame
+
+	var player := dungeon.get_node("Player") as CharacterBody2D
+	player.set("health_halves", int(player.call("get_max_health_halves")))
+	player.set("contact_damage_cooldown_remaining", 0.0)
+	player.position = Vector2(100.0, 100.0)
+	player.call("set_scripted_walk_direction", Vector2.LEFT)
+	player.call("set_scripted_walk_direction", Vector2.ZERO)
+
+	var owner := Node2D.new()
+	owner.name = "BoomerangOwner"
+	owner.position = Vector2(40.0, 94.0)
+	root.add_child(owner)
+
+	var blocked := BOOMERANG_SCRIPT.new()
+	root.add_child(blocked)
+	blocked.call("launch", owner, Vector2(94.0, 94.0), Vector2.RIGHT)
+	if not await _wait_for_projectile_state(blocked, PROJECTILE_RETURNING_STATE):
+		return _fail(dungeon, "Shield block should force the boomerang to return early.")
+
+	if int(player.call("get_health_halves")) != int(player.call("get_max_health_halves")):
+		return _fail(dungeon, "Shield-facing Link should not take boomerang damage.")
+
+	blocked.queue_free()
+	await process_frame
+
+	player.call("set_scripted_walk_direction", Vector2.RIGHT)
+	player.call("set_scripted_walk_direction", Vector2.ZERO)
+	player.set("contact_damage_cooldown_remaining", 0.0)
+	var damaging := BOOMERANG_SCRIPT.new()
+	root.add_child(damaging)
+	damaging.call("launch", owner, Vector2(94.0, 94.0), Vector2.RIGHT)
+	if not await _wait_for_projectile_state(damaging, PROJECTILE_RETURNING_STATE):
+		return _fail(dungeon, "Boomerang should return after damaging Link.")
+
+	if int(player.call("get_health_halves")) != int(player.call("get_max_health_halves")) - 2:
+		return _fail(dungeon, "Unblocked Goriya boomerang should deal one full heart.")
+
+	damaging.queue_free()
+	owner.queue_free()
+	dungeon.free()
+	return true
+
+
+func _check_room16_placement_and_lifecycle() -> bool:
+	var dungeon := _make_dungeon()
+	if dungeon == null:
+		return false
+	await process_frame
+	await process_frame
+
+	var goriya := dungeon.get_node_or_null(ROOM16_GORIYA_PATH) as Node2D
+	if goriya == null:
+		return _fail(dungeon, "Room 16 is missing its GoriyaTest enemy.")
+	if not goriya.scene_file_path.ends_with("goriya.tscn"):
+		return _fail(dungeon, "Room 16 GoriyaTest should instance the reusable Goriya scene.")
+	if goriya.position != Vector2(136.0, 104.0):
+		return _fail(dungeon, "Room 16 Goriya should be placed at Vector2(136, 104).")
+	if goriya.visible:
+		return _fail(dungeon, "Room 16 Goriya should be hidden before Room 16 is active.")
+
+	dungeon.call("_hide_all_room_enemies")
+	dungeon.call("_move_to_room_coords", ROOM16_COORDS)
+	dungeon.call("_reveal_current_room_enemies")
+	await process_frame
+
+	if not goriya.visible:
+		return _fail(dungeon, "Room 16 Goriya should appear when Room 16 becomes active.")
+	if int(goriya.get("state")) != APPEARING_STATE:
+		return _fail(dungeon, "Room 16 Goriya should start in its appear state.")
+
+	dungeon.free()
+	return true
+
+
+func _check_stats(goriya: Node) -> bool:
+	var hurt_rect: Rect2 = goriya.call("get_player_attack_hurt_rect")
+	if hurt_rect.size != Vector2(16.0, 16.0):
+		return _fail(goriya, "Goriya attack/contact hurt box should be exactly 16x16, found " + str(hurt_rect.size) + ".")
+	if int(goriya.call("get_player_contact_damage_halves")) != 1:
+		return _fail(goriya, "Goriya contact damage should be one half-heart.")
+	if int(goriya.get("health_units_remaining")) != 3:
+		return _fail(goriya, "Goriya should have exactly 3 HP.")
+	if float(goriya.get("move_speed")) != 72.0:
+		return _fail(goriya, "Goriya movement speed should match Link's base speed.")
+
+	var shape := goriya.get_node("CollisionShape2D").shape as RectangleShape2D
+	if shape == null or shape.size != Vector2(16.0, 16.0):
+		return _fail(goriya, "Goriya physics collision shape should be exactly 16x16.")
+
+	return true
+
+
+func _check_cardinal_movement(goriya: Node) -> bool:
+	var direction: Vector2 = goriya.get("move_direction")
+	return (
+		direction == Vector2.LEFT
+		or direction == Vector2.RIGHT
+		or direction == Vector2.UP
+		or direction == Vector2.DOWN
+	)
+
+
+func _check_boomerang_primitive_spin(boomerang: Node2D) -> bool:
+	var sprite := boomerang.get_node("Sprite") as Sprite2D
+	if sprite == null:
+		return false
+	if absf(sprite.rotation) > 0.001 or sprite.flip_h or sprite.flip_v:
+		return false
+
+	var first_rect := sprite.region_rect
+	var frame_limit := 30
+	while sprite.region_rect == first_rect and frame_limit > 0:
+		await physics_frame
+		frame_limit -= 1
+
+	return (
+		sprite.region_rect.position.x >= 64.0
+		and sprite.region_rect.position.x <= 84.0
+		and absf(sprite.rotation) <= 0.001
+		and not sprite.flip_h
+		and not sprite.flip_v
+	)
+
+
+func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:
+	goriya.set("state", WALKING_STATE)
+	goriya.set("health_units_remaining", 3)
+	goriya.call("receive_player_attack", null, 1)
+	if int(goriya.get("health_units_remaining")) != 2:
+		return _fail(goriya, "Goriya should have 2 HP after one sword hit.")
+	if bool(goriya.call("is_defeated")):
+		return _fail(goriya, "Goriya should survive the first sword hit.")
+
+	goriya.call("receive_player_attack", null, 1)
+	if int(goriya.get("health_units_remaining")) != 1:
+		return _fail(goriya, "Goriya should have 1 HP after two sword hits.")
+	if bool(goriya.call("is_defeated")):
+		return _fail(goriya, "Goriya should survive the second sword hit.")
+
+	goriya.set("state", ATTACKING_STATE)
+	goriya.call("_spawn_boomerang")
+	var boomerang := goriya.call("get_active_boomerang") as Node
+	if boomerang == null:
+		return _fail(goriya, "Goriya should have a boomerang before the lethal hit test.")
+
+	goriya.call("receive_player_attack", null, 1)
+
+	if goriya.call("get_active_boomerang") != null:
+		return _fail(goriya, "Goriya should despawn its boomerang immediately on death.")
+
+	var frame_limit := FRAME_LIMIT
+	while not bool(goriya.call("is_defeated")) and frame_limit > 0:
+		await process_frame
+		frame_limit -= 1
+
+	if not bool(goriya.call("is_defeated")):
+		return _fail(goriya, "Goriya should die after exactly three weapon hits.")
+
+	return true
+
+
+func _wait_for_state(enemy: Node, expected_state: int) -> bool:
+	var frame_limit := FRAME_LIMIT
+	while int(enemy.get("state")) != expected_state and frame_limit > 0:
+		await physics_frame
+		frame_limit -= 1
+
+	return int(enemy.get("state")) == expected_state
+
+
+func _wait_for_projectile_state(projectile: Node, expected_state: int) -> bool:
+	var frame_limit := 30
+	while int(projectile.get("state")) != expected_state and frame_limit > 0:
+		await physics_frame
+		frame_limit -= 1
+
+	return int(projectile.get("state")) == expected_state
+
+
+func _make_dungeon() -> Node:
+	var scene := load(DUNGEON_TEST_SCENE) as PackedScene
+	if scene == null:
+		push_error("Could not load " + DUNGEON_TEST_SCENE + ".")
+		return null
+
+	var dungeon := scene.instantiate()
+	dungeon.set("play_start_intro", false)
+	dungeon.set("room_slide_duration", 0.01)
+	dungeon.set("scroll_pause_duration", 0.0)
+	root.add_child(dungeon)
+	return dungeon
+
+
+func _fail(owner: Node, message: String) -> bool:
+	push_error(message)
+	if owner != null:
+		owner.queue_free()
+	return false

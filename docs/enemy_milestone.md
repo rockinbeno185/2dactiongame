@@ -28,12 +28,26 @@ Current enemies:
 - It has `2` health units, so a normal sword swing takes two hits to defeat it.
 - A non-lethal sword hit briefly stops it and shoves it in the swing direction before it resumes wandering.
 - A Stalfos instance can hold a visible key centered on top of its sprite during the appear poof and while it walks. When that Stalfos dies, the key becomes a normal small-key pickup at the death position.
+- `Gel` is a reusable enemy scene at `res://scenes/enemies/gel.tscn`.
+- It starts hidden during room loading or scrolling, then plays the shared non-boss enemy appear poof before entering a rest/hop loop.
+- It rests in place for a random `1-3` seconds, then picks one random cardinal direction and makes one short `16px` hop.
+- It does not track the player, never flips or rotates, uses its flat sprite frame while resting, and uses its tall sprite frame while hopping.
+- Its attack/contact box and physics collision are exactly `8x8` pixels, it has `1` health unit, and it deals `1/2` heart on contact.
+- `Goriya` is a reusable enemy scene at `res://scenes/enemies/goriya.tscn`.
+- It starts hidden during room loading or scrolling, then plays the shared non-boss enemy appear poof before walking.
+- It randomly chooses cardinal directions, walks at Link's base speed, and repicks when its timer expires or it collides with room geometry.
+- It has directional facing frames, freezes on a throw pose when attacking, and stays frozen until its boomerang returns to its current position.
+- Its boomerang travels straight outward, pauses briefly, then returns to the Goriya. Shield-facing Link reverses it early, while an unblocked hit deals `1` heart.
+- It uses only primitive sprite-frame animation for the boomerang, with no rotation, skewing, or smooth-spin transform.
+- Its attack/contact box and physics collision are exactly `16x16` pixels, it has `3` health units, and it deals `1/2` heart on contact.
+- A non-lethal sword hit knocks it back. If the boomerang is already in flight, it must return to the Goriya's new position before the Goriya resumes walking.
+- On death, it plays the shared death cloud and immediately despawns any active boomerang.
 
 Room placement workflow:
 
 1. Open a playable room scene under `res://scenes/first dungeon/rooms/`.
-2. Instance an enemy scene such as `res://scenes/enemies/keese.tscn` or `res://scenes/enemies/stalfos.tscn` under that room's inner `Room` node, preferably inside an `Enemies` Node2D container.
+2. Instance an enemy scene such as `res://scenes/enemies/keese.tscn`, `res://scenes/enemies/stalfos.tscn`, `res://scenes/enemies/gel.tscn`, or `res://scenes/enemies/goriya.tscn` under that room's inner `Room` node, preferably inside an `Enemies` Node2D container.
 3. Place the enemy at the fixed spawn point you want.
 4. Run `res://scenes/dungeon_test.tscn`; the enemy should stay hidden during room scrolling and appear after scrolling completes.
 
-The placeholder Keese, Stalfos, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.
+The placeholder Keese, Stalfos, Gel, Goriya, poof, and enemy death sprites are local study placeholders in `game/assets/placeholders/` and should be replaced before any public/original release.

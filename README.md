@@ -64,6 +64,8 @@ The local workspace currently contains a first-room walking prototype:
 - Overhead door-top tiles draw above the player without adding collision.
 - Doorway transitions are discovered from playable room instances placed under `World`, so grid-snapped room placement controls which exits connect.
 - A first Keese enemy prototype appears after room scrolling, rests, and flies in sharp zigzags while ignoring TileMap collision.
+- A first Gel enemy prototype in Room 8 appears after room scrolling, rests for a random timer, and makes short random cardinal hops that stop immediately on collision.
+- A first Goriya enemy prototype in Room 16 wanders in cardinal directions, throws a primitive-frame boomerang, freezes until catching it, and takes three sword hits.
 - The player can swing a placeholder sword, defeat Keese, fire a full-health sword beam, take contact damage, recoil away from the hit source, flash through damage palettes, and play a held GAME OVER sequence after reaching zero hearts.
 - Room_2 drops one key the first time its Keese are cleared; the player picks it up by walking over it.
 - No respawn, continue/save flow, map/compass/bomb pickup objects, or item-use systems yet.

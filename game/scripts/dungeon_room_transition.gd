@@ -583,6 +583,7 @@ func _set_process_groups_menu_paused(is_paused: bool) -> void:
 		menu_paused_process_nodes.clear()
 		for group_name in [
 			ROOM_ENEMY_GROUP,
+			"enemy_projectile",
 			"player_sword_beam",
 			"player_arrow",
 			"placed_bomb",
@@ -796,6 +797,7 @@ func _play_death_poof() -> void:
 
 func _clear_gameplay_nodes_for_game_over() -> void:
 	for group_name in [
+		"enemy_projectile",
 		"player_sword_beam",
 		"player_arrow",
 		"placed_bomb",

@@ -25,6 +25,7 @@ const SWORD_BEAM_SCRIPT := preload("res://scripts/sword_beam.gd")
 const BOMB_SCRIPT := preload("res://scripts/bomb.gd")
 const ARROW_SCRIPT := preload("res://scripts/arrow.gd")
 const ROOM_ENEMY_GROUP := "room_enemy"
+const PLAYER_GROUP := "player"
 const SECONDARY_ITEM_BOMB := "bomb"
 const SECONDARY_ITEM_BOW := "bow"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
@@ -140,6 +141,7 @@ var item_get_held_sprite: Sprite2D
 
 
 func _ready() -> void:
+	add_to_group(PLAYER_GROUP)
 	collision_mask |= PLAYER_ONLY_SOLID_COLLISION_MASK
 	health_halves = max_health_halves
 	sprite.texture = HERO_ATLAS
@@ -309,6 +311,26 @@ func is_invincible() -> bool:
 
 func is_dead_or_dying() -> bool:
 	return death_sequence_active
+
+
+func get_player_projectile_hurt_rect() -> Rect2:
+	return _get_player_hurt_rect()
+
+
+func is_blocking_projectile(projectile_direction: Vector2) -> bool:
+	if (
+		death_sequence_active
+		or is_attacking
+		or is_using_secondary_item
+		or damage_knockback_time_remaining > 0.0
+	):
+		return false
+
+	var cardinal_direction := _get_cardinal_direction(projectile_direction)
+	if cardinal_direction == Vector2.ZERO or last_facing == Vector2.ZERO:
+		return false
+
+	return last_facing == -cardinal_direction
 
 
 func begin_item_get_pose(held_texture: Texture2D, held_region_rect := Rect2()) -> void:
