@@ -4,6 +4,13 @@ const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
 const OPEN_MENU_OFFSET := Vector2(0.0, 176.0)
 const CLOSED_MENU_OFFSET := Vector2.ZERO
 const START_MENU_ROOT_POSITION := Vector2(0.0, -176.0)
+const START_MENU_MAP_ROOM_TEXTURE := "res://assets/placeholders/hud_start_menu_map_room.png"
+const START_ROOM_MAP_CELL := NodePath("StartMenuMapCell3_5")
+const START_ROOM_DOOR_RECT := Rect2(Vector2(88.0, 0.0), Vector2(8.0, 8.0))
+const START_MENU_CURRENT_MARKER_POSITION := Vector2(152.0, 143.0)
+const START_MENU_TRIFORCE_MARKER_POSITION := Vector2(176.0, 111.0)
+const CURRENT_BOTTOM_RECT := Rect2(Vector2(8.0, 0.0), Vector2(8.0, 8.0))
+const COMPASS_RED_BOTTOM_RECT := Rect2(Vector2(24.0, 0.0), Vector2(8.0, 8.0))
 const EXPECTED_START_MENU_MAP_ROOM_COUNT := 17
 const FRAME_LIMIT := 120
 
@@ -135,11 +142,22 @@ func _check_dungeon_item_state(root: Node, hud_layer: CanvasLayer) -> bool:
 	var start_menu := hud_layer.get_node("StartMenu") as Node2D
 	var map_icon := start_menu.get_node("StartMenuMapIcon") as Sprite2D
 	var compass_icon := start_menu.get_node("StartMenuCompassIcon") as Sprite2D
+	var start_room_cell := start_menu.get_node(START_ROOM_MAP_CELL) as Sprite2D
+	var current_marker := start_menu.get_node("StartMenuCurrentRoomMarker") as Sprite2D
+	var triforce_marker := start_menu.get_node("StartMenuCompassTriforceMarker") as Sprite2D
 	var visible_map_cells := _count_visible_start_menu_map_cells(start_menu)
 
 	var passed := map_icon.visible
 	passed = passed and compass_icon.visible
 	passed = passed and visible_map_cells == EXPECTED_START_MENU_MAP_ROOM_COUNT
+	passed = passed and start_room_cell.texture.resource_path == START_MENU_MAP_ROOM_TEXTURE
+	passed = passed and start_room_cell.region_rect == START_ROOM_DOOR_RECT
+	passed = passed and current_marker.visible
+	passed = passed and current_marker.position == START_MENU_CURRENT_MARKER_POSITION
+	passed = passed and current_marker.region_rect == CURRENT_BOTTOM_RECT
+	passed = passed and triforce_marker.visible
+	passed = passed and triforce_marker.position == START_MENU_TRIFORCE_MARKER_POSITION
+	passed = passed and triforce_marker.region_rect == COMPASS_RED_BOTTOM_RECT
 
 	if not passed:
 		_fail(
@@ -151,6 +169,16 @@ func _check_dungeon_item_state(root: Node, hud_layer: CanvasLayer) -> bool:
 			+ str(compass_icon.visible)
 			+ " visible_map_cells="
 			+ str(visible_map_cells)
+			+ " start_room_rect="
+			+ str(start_room_cell.region_rect)
+			+ " current_marker="
+			+ str(current_marker.visible)
+			+ " current_marker_position="
+			+ str(current_marker.position)
+			+ " triforce_marker="
+			+ str(triforce_marker.visible)
+			+ " triforce_marker_position="
+			+ str(triforce_marker.position)
 		)
 		return false
 

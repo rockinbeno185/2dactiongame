@@ -12,6 +12,8 @@ const COMPASS_DARK_BOTTOM_RECT := Rect2(Vector2(40.0, 0.0), MINIMAP_CELL_SIZE)
 const START_MARKER_POSITION := Vector2(40.0, 40.0)
 const SECOND_ROOM_MARKER_POSITION := Vector2(32.0, 40.0)
 const TRIFORCE_MARKER_POSITION := Vector2(64.0, 24.0)
+const START_MENU_START_MARKER_POSITION := Vector2(152.0, 143.0)
+const START_MENU_SECOND_ROOM_MARKER_POSITION := Vector2(144.0, 143.0)
 const VISIBLE_MAP_CELL_COUNT := 12
 const FRAME_LIMIT := 180
 
@@ -69,6 +71,9 @@ func _initialize() -> void:
 	if (hud_layer.get_node("CurrentRoomMarker") as Sprite2D).visible:
 		_fail(root, "Current-room marker stayed visible in the side-scrolling room.")
 		return
+	if ((hud_layer.get_node("StartMenu") as Node2D).get_node("StartMenuCurrentRoomMarker") as Sprite2D).visible:
+		_fail(root, "Start-menu current-room marker stayed visible in the side-scrolling room.")
+		return
 
 	root.free()
 	print("HUD minimap check passed.")
@@ -78,15 +83,21 @@ func _initialize() -> void:
 func _check_no_items(root: Node, hud_layer: CanvasLayer) -> bool:
 	var current_marker := hud_layer.get_node("CurrentRoomMarker") as Sprite2D
 	var compass_marker := hud_layer.get_node("CompassTriforceMarker") as Sprite2D
+	var start_menu := hud_layer.get_node("StartMenu") as Node2D
+	var start_menu_current_marker := start_menu.get_node("StartMenuCurrentRoomMarker") as Sprite2D
 	var passed := current_marker.visible
 	passed = passed and current_marker.texture.resource_path == MINIMAP_MARKERS_TEXTURE
 	passed = passed and current_marker.position == START_MARKER_POSITION
 	passed = passed and current_marker.region_rect == CURRENT_BOTTOM_RECT
 	passed = passed and not compass_marker.visible
+	passed = passed and start_menu_current_marker.visible
+	passed = passed and start_menu_current_marker.texture.resource_path == MINIMAP_MARKERS_TEXTURE
+	passed = passed and start_menu_current_marker.position == START_MENU_START_MARKER_POSITION
+	passed = passed and start_menu_current_marker.region_rect == CURRENT_BOTTOM_RECT
 	passed = passed and _count_visible_map_cells(hud_layer) == 0
 
 	if not passed:
-		_fail(root, "No-item minimap state should show only the green current-room marker.")
+		_fail(root, "No-item map state should show the green current-room marker on both maps.")
 		return false
 
 	return true
@@ -176,6 +187,13 @@ func _check_marker_updates_after_transition(root: Node, hud_layer: CanvasLayer) 
 
 	if current_marker.position != SECOND_ROOM_MARKER_POSITION:
 		_fail(root, "Current-room marker did not jump after the room scroll finished.")
+		return false
+
+	var start_menu_current_marker := (
+		(hud_layer.get_node("StartMenu") as Node2D).get_node("StartMenuCurrentRoomMarker") as Sprite2D
+	)
+	if start_menu_current_marker.position != START_MENU_SECOND_ROOM_MARKER_POSITION:
+		_fail(root, "Start-menu current-room marker did not jump after the room scroll finished.")
 		return false
 
 	return true

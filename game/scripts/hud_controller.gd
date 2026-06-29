@@ -62,6 +62,10 @@ const START_MENU_SELECTOR_BLUE_RECT := Rect2(16.0, 0.0, 16.0, 16.0)
 const START_MENU_SELECTOR_FLASH_INTERVAL := 0.18
 const START_MENU_MAP_CELL_SIZE := Vector2(8.0, 8.0)
 const START_MENU_MAP_ORIGIN := Vector2(128.0, 103.0)
+const START_MENU_MAP_DOOR_RIGHT := 1
+const START_MENU_MAP_DOOR_LEFT := 2
+const START_MENU_MAP_DOOR_DOWN := 4
+const START_MENU_MAP_DOOR_UP := 8
 const START_MENU_USE_B_ITEM_POSITION := Vector2(68.0, 55.0)
 const START_MENU_INVENTORY_BOMB_POSITION := Vector2(156.0, 55.0)
 const START_MENU_INVENTORY_ARROW_POSITION := Vector2(180.0, 55.0)
@@ -102,6 +106,7 @@ var start_menu_inventory_bow_sprite: Sprite2D
 var start_menu_selector_sprite: Sprite2D
 var start_menu_map_icon_sprite: Sprite2D
 var start_menu_compass_icon_sprite: Sprite2D
+var start_menu_current_marker_sprite: Sprite2D
 var start_menu_compass_marker_sprite: Sprite2D
 var start_menu_map_sprites := {}
 var start_menu_is_open := false
@@ -225,13 +230,16 @@ func set_minimap_rooms(room_half_coords: Array[Vector2i], triforce_half_coord: V
 
 	triforce_minimap_half_coord = triforce_half_coord
 	_refresh_minimap_room_cells()
+	_refresh_start_menu_map_cells()
 	_update_minimap_visibility()
+	_update_start_menu_visibility()
 
 
 func set_current_minimap_room(room_half_coord: Vector2i, should_show_marker: bool) -> void:
 	current_minimap_half_coord = room_half_coord
 	current_room_shows_minimap_marker = should_show_marker
 	_update_minimap_visibility()
+	_update_start_menu_visibility()
 
 
 func _create_start_menu_sprites() -> void:
@@ -293,7 +301,8 @@ func _create_start_menu_sprites() -> void:
 	)
 	_configure_as_compass_icon(start_menu_compass_icon_sprite, START_MENU_COMPASS_ICON_POSITION)
 	_create_start_menu_map_sprites()
-	start_menu_compass_marker_sprite = _create_start_menu_compass_marker_sprite()
+	start_menu_current_marker_sprite = _create_start_menu_marker_sprite("StartMenuCurrentRoomMarker")
+	start_menu_compass_marker_sprite = _create_start_menu_marker_sprite("StartMenuCompassTriforceMarker")
 	_update_start_menu_visibility()
 
 
@@ -369,6 +378,8 @@ func _create_start_menu_map_sprites() -> void:
 			map_sprite.texture = START_MENU_MAP_ROOM_TEXTURE
 			map_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			map_sprite.centered = false
+			map_sprite.region_enabled = true
+			map_sprite.region_rect = Rect2(Vector2.ZERO, START_MENU_MAP_CELL_SIZE)
 			map_sprite.position = START_MENU_MAP_ORIGIN + Vector2(column, row) * START_MENU_MAP_CELL_SIZE
 			map_sprite.z_index = 1
 			map_sprite.visible = false
@@ -376,9 +387,9 @@ func _create_start_menu_map_sprites() -> void:
 			start_menu_map_sprites[map_coord] = map_sprite
 
 
-func _create_start_menu_compass_marker_sprite() -> Sprite2D:
+func _create_start_menu_marker_sprite(sprite_name: String) -> Sprite2D:
 	var marker_sprite := Sprite2D.new()
-	marker_sprite.name = "StartMenuCompassTriforceMarker"
+	marker_sprite.name = sprite_name
 	marker_sprite.texture = MINIMAP_MARKERS_TEXTURE
 	marker_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	marker_sprite.centered = false
@@ -608,6 +619,33 @@ func _refresh_minimap_room_cells() -> void:
 		cell_sprite.region_rect = Rect2(Vector2(_get_minimap_room_tile_index(cell_mask) * 8.0, 0.0), MINIMAP_CELL_SIZE)
 
 
+func _refresh_start_menu_map_cells() -> void:
+	for map_coord in start_menu_map_sprites.keys():
+		var map_sprite := start_menu_map_sprites[map_coord] as Sprite2D
+		var frame_index := _get_start_menu_map_room_frame_index(map_coord)
+		map_sprite.region_rect = Rect2(
+			Vector2(frame_index * START_MENU_MAP_CELL_SIZE.x, 0.0),
+			START_MENU_MAP_CELL_SIZE
+		)
+
+
+func _get_start_menu_map_room_frame_index(map_coord: Vector2i) -> int:
+	if not minimap_room_half_coords.has(map_coord):
+		return 0
+
+	var frame_index := 0
+	if minimap_room_half_coords.has(map_coord + Vector2i(1, 0)):
+		frame_index |= START_MENU_MAP_DOOR_RIGHT
+	if minimap_room_half_coords.has(map_coord + Vector2i(-1, 0)):
+		frame_index |= START_MENU_MAP_DOOR_LEFT
+	if minimap_room_half_coords.has(map_coord + Vector2i(0, 1)):
+		frame_index |= START_MENU_MAP_DOOR_DOWN
+	if minimap_room_half_coords.has(map_coord + Vector2i(0, -1)):
+		frame_index |= START_MENU_MAP_DOOR_UP
+
+	return frame_index
+
+
 func _update_minimap_visibility() -> void:
 	for map_cell in minimap_cell_sprites.keys():
 		var cell_sprite := minimap_cell_sprites[map_cell] as Sprite2D
@@ -693,7 +731,28 @@ func _update_start_menu_visibility() -> void:
 		var map_sprite := start_menu_map_sprites[map_coord] as Sprite2D
 		map_sprite.visible = dynamic_hud_visible and has_dungeon_map and minimap_room_half_coords.has(map_coord)
 
+	_update_start_menu_current_marker()
 	_update_start_menu_compass_marker()
+
+
+func _update_start_menu_current_marker() -> void:
+	if start_menu_current_marker_sprite == null:
+		return
+
+	var should_show := (
+		dynamic_hud_visible
+		and current_room_shows_minimap_marker
+		and _is_valid_minimap_half_coord(current_minimap_half_coord)
+	)
+	start_menu_current_marker_sprite.visible = should_show
+	if not should_show:
+		return
+
+	_update_start_menu_marker(
+		start_menu_current_marker_sprite,
+		current_minimap_half_coord,
+		MINIMAP_CURRENT_MARKER_BASE
+	)
 
 
 func _update_start_menu_compass_marker() -> void:
@@ -710,12 +769,20 @@ func _update_start_menu_compass_marker() -> void:
 		return
 
 	var compass_marker_base := MINIMAP_COMPASS_RED_BASE if compass_marker_is_red else MINIMAP_COMPASS_DARK_BASE
-	start_menu_compass_marker_sprite.position = (
+	_update_start_menu_marker(start_menu_compass_marker_sprite, triforce_minimap_half_coord, compass_marker_base)
+
+
+func _update_start_menu_marker(
+	marker_sprite: Sprite2D,
+	room_half_coord: Vector2i,
+	marker_base_index: int
+) -> void:
+	marker_sprite.position = (
 		START_MENU_MAP_ORIGIN
-		+ Vector2(triforce_minimap_half_coord.x, triforce_minimap_half_coord.y) * START_MENU_MAP_CELL_SIZE
+		+ Vector2(room_half_coord.x, room_half_coord.y) * START_MENU_MAP_CELL_SIZE
 	)
-	start_menu_compass_marker_sprite.region_rect = Rect2(
-		Vector2((compass_marker_base + triforce_minimap_half_coord.y % 2) * 8.0, 0.0),
+	marker_sprite.region_rect = Rect2(
+		Vector2((marker_base_index + room_half_coord.y % 2) * 8.0, 0.0),
 		START_MENU_MAP_CELL_SIZE
 	)
 

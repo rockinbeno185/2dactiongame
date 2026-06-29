@@ -3,12 +3,19 @@
 
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHEET = PROJECT_ROOT / "design/references/zelda1_hud_placeholder_sheet.png"
 HUD_IMAGE = PROJECT_ROOT / "game/assets/placeholders/hud_gameplay_static.png"
+START_MENU_MAP_ROOM_ATLAS = PROJECT_ROOT / "game/assets/placeholders/hud_start_menu_map_room.png"
+SPRITE_SHEET_GREEN = (0, 128, 0)
+START_MENU_MAP_ROOM_SOURCE_X = 519
+START_MENU_MAP_ROOM_SOURCE_Y = 108
+START_MENU_MAP_ROOM_FRAME_SIZE = 8
+START_MENU_MAP_ROOM_FRAME_STEP = 9
+START_MENU_MAP_ROOM_FRAME_COUNT = 16
 
 
 def main() -> None:
@@ -29,6 +36,10 @@ def main() -> None:
 	hud.save(HUD_IMAGE)
 	print(f"Wrote {HUD_IMAGE}.")
 
+	start_menu_map_rooms = _extract_start_menu_map_room_atlas(sheet)
+	start_menu_map_rooms.save(START_MENU_MAP_ROOM_ATLAS)
+	print(f"Wrote {START_MENU_MAP_ROOM_ATLAS}.")
+
 
 def _draw_digit_one(image: Image.Image, x: int, y: int) -> None:
 	draw = ImageDraw.Draw(image)
@@ -45,6 +56,38 @@ def _draw_digit_one(image: Image.Image, x: int, y: int) -> None:
 		for column_index, value in enumerate(row):
 			if value == "1":
 				draw.point((x + column_index, y + row_index), fill=(255, 255, 255, 255))
+
+
+def _extract_start_menu_map_room_atlas(sheet: Image.Image) -> Image.Image:
+	atlas = Image.new(
+		"RGBA",
+		(START_MENU_MAP_ROOM_FRAME_COUNT * START_MENU_MAP_ROOM_FRAME_SIZE, START_MENU_MAP_ROOM_FRAME_SIZE),
+		(0, 0, 0, 0),
+	)
+
+	for frame_index in range(START_MENU_MAP_ROOM_FRAME_COUNT):
+		source_x = START_MENU_MAP_ROOM_SOURCE_X + frame_index * START_MENU_MAP_ROOM_FRAME_STEP
+		frame = sheet.crop(
+			(
+				source_x,
+				START_MENU_MAP_ROOM_SOURCE_Y,
+				source_x + START_MENU_MAP_ROOM_FRAME_SIZE,
+				START_MENU_MAP_ROOM_SOURCE_Y + START_MENU_MAP_ROOM_FRAME_SIZE,
+			)
+		)
+		_make_sheet_green_transparent(frame)
+		atlas.alpha_composite(frame, (frame_index * START_MENU_MAP_ROOM_FRAME_SIZE, 0))
+
+	return atlas
+
+
+def _make_sheet_green_transparent(image: Image.Image) -> None:
+	pixels = image.load()
+	for y in range(image.height):
+		for x in range(image.width):
+			red, green, blue, alpha = pixels[x, y]
+			if alpha > 0 and (red, green, blue) == SPRITE_SHEET_GREEN:
+				pixels[x, y] = (red, green, blue, 0)
 
 
 if __name__ == "__main__":
