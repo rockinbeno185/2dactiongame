@@ -1,11 +1,19 @@
 extends SceneTree
 
 const DUNGEON_SCENE_PATH := "res://scenes/dungeon_test.tscn"
+const PLAYER_PATH := "Player"
 const ROOM1_BLOCKER_PATH := "World/Room1Scene/Room/Blockers/LockedNorthDoor"
 const ROOM4_BLOCKER_PATH := "World/Room4Scene/Room/Blockers/LockedSouthDoor"
+const ROOM4_PATH := "World/Room4Scene"
 const SHARED_BLOCKER_ID := "room_1_north_key_door"
 const ROOM1_BLOCKER_POSITION := Vector2(120, 16)
 const ROOM4_BLOCKER_POSITION := Vector2(120, 144)
+const ROOM1_BLOCKER_BODY_POSITION := Vector2(8, 12)
+const ROOM4_BLOCKER_BODY_POSITION := Vector2(8, 6)
+const ROOM1_DOOR_APPROACH_POSITION := Vector2(128, 112)
+const ROOM1_DOOR_TEST_MOTION := Vector2(0, -64)
+const ROOM1_WALK_START_POSITION := Vector2(128, 112)
+const WALK_TO_ROOM4_FRAME_LIMIT := 360
 const ROOM1_EXPECTED_REGIONS := {
 	"TopLeft": Rect2(96, 64, 8, 8),
 	"TopRight": Rect2(104, 64, 8, 8),
@@ -79,6 +87,15 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	reload_after_room4.queue_free()
+	await process_frame
+	dungeon_state.call("reset")
+	inventory.call("set_counts", 0, 0, 0)
+
+	if not await _check_room1_walk_unlocks_and_transitions():
+		quit(1)
+		return
+
 	print("Room 1/4 paired key-locked door check passed.")
 	quit()
 
@@ -126,6 +143,8 @@ func _check_opening_side(dungeon: Node, opening_path: NodePath, paired_path: Nod
 		return false
 	if not _check_closed(paired, "paired " + label):
 		return false
+	if not await _check_room1_door_motion(dungeon, true, label + " before opening"):
+		return false
 
 	inventory.call("set_counts", 0, 0, 2)
 	if not bool(opener.call("try_open_with_key")):
@@ -133,6 +152,7 @@ func _check_opening_side(dungeon: Node, opening_path: NodePath, paired_path: Nod
 		return false
 
 	await process_frame
+	await physics_frame
 
 	if int(inventory.call("get_keys")) != 1:
 		push_error(label + " locked door did not spend exactly one key.")
@@ -143,6 +163,8 @@ func _check_opening_side(dungeon: Node, opening_path: NodePath, paired_path: Nod
 		return false
 	if not bool(dungeon_state.call("is_blocker_open", SHARED_BLOCKER_ID)):
 		push_error(label + " locked door open state was not remembered.")
+		return false
+	if not await _check_room1_door_motion(dungeon, false, label + " after opening"):
 		return false
 
 	return true
@@ -166,6 +188,8 @@ func _check_room1_setup(blocker: Node) -> bool:
 
 	if not _check_horizontal_trigger(blocker, Vector2(8, 20), "Room 1 north"):
 		return false
+	if not _check_body_position(blocker, ROOM1_BLOCKER_BODY_POSITION, "Room 1 north"):
+		return false
 	if not _check_regions(blocker, ROOM1_EXPECTED_REGIONS):
 		return false
 
@@ -178,6 +202,8 @@ func _check_room4_setup(blocker: Node) -> bool:
 		return false
 
 	if not _check_horizontal_trigger(blocker, Vector2(8, -4), "Room 4 south"):
+		return false
+	if not _check_body_position(blocker, ROOM4_BLOCKER_BODY_POSITION, "Room 4 south"):
 		return false
 	if not _check_regions(blocker, ROOM4_EXPECTED_REGIONS):
 		return false
@@ -199,6 +225,90 @@ func _check_horizontal_trigger(blocker: Node, expected_position: Vector2, label:
 		return false
 
 	return true
+
+
+func _check_body_position(blocker: Node, expected_position: Vector2, label: String) -> bool:
+	var collision_shape := blocker.get_node("BlockerBody/CollisionShape2D") as CollisionShape2D
+	if collision_shape.position != expected_position:
+		push_error(label + " locked door body should be at " + str(expected_position) + ", found " + str(collision_shape.position) + ".")
+		return false
+
+	return true
+
+
+func _check_room1_door_motion(dungeon: Node, should_hit: bool, label: String) -> bool:
+	var player := dungeon.get_node(PLAYER_PATH) as CharacterBody2D
+	player.position = ROOM1_DOOR_APPROACH_POSITION
+	await physics_frame
+
+	var hits_solid := player.test_move(player.global_transform, ROOM1_DOOR_TEST_MOTION)
+	if should_hit and not hits_solid:
+		push_error("Room 1 north locked door should block the player " + label + ".")
+		return false
+	if not should_hit and hits_solid:
+		push_error("Room 1 north doorway should be passable " + label + ".")
+		return false
+
+	return true
+
+
+func _check_room1_walk_unlocks_and_transitions() -> bool:
+	var dungeon := _make_dungeon()
+	await process_frame
+	await process_frame
+
+	var inventory := dungeon.get_node("/root/InventoryState")
+	var dungeon_state := dungeon.get_node("/root/DungeonState")
+	inventory.call("set_counts", 0, 0, 1)
+	dungeon_state.call("reset")
+
+	var player := dungeon.get_node(PLAYER_PATH) as CharacterBody2D
+	player.position = ROOM1_WALK_START_POSITION
+	await physics_frame
+
+	_set_key_pressed(KEY_UP, true)
+	var frame_limit := WALK_TO_ROOM4_FRAME_LIMIT
+	while frame_limit > 0:
+		await physics_frame
+		if int(dungeon.get("current_room_y")) == -1:
+			_set_key_pressed(KEY_UP, false)
+			if dungeon.call("_get_current_room_node") != dungeon.get_node(ROOM4_PATH):
+				return _fail_walk_check(dungeon, "Room 1 north transition reached the wrong room.")
+			dungeon.free()
+			return true
+
+		frame_limit -= 1
+
+	_set_key_pressed(KEY_UP, false)
+	return _fail_walk_check(dungeon, "Walking through the opened Room 1 north door did not transition to Room 4.")
+
+
+func _set_key_pressed(keycode: Key, is_pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.pressed = is_pressed
+	Input.parse_input_event(event)
+
+
+func _fail_walk_check(dungeon: Node, message: String) -> bool:
+	var player := dungeon.get_node(PLAYER_PATH) as Node2D
+	var blocker := dungeon.get_node(ROOM1_BLOCKER_PATH)
+	var blocker_collision := blocker.get_node("BlockerBody/CollisionShape2D") as CollisionShape2D
+	push_error(
+		message
+		+ " player="
+		+ str(player.position)
+		+ " room=("
+		+ str(int(dungeon.get("current_room_x")))
+		+ ", "
+		+ str(int(dungeon.get("current_room_y")))
+		+ ") opened="
+		+ str(bool(blocker.call("is_open")))
+		+ " blocker_collision_disabled="
+		+ str(blocker_collision.disabled)
+	)
+	dungeon.free()
+	return false
 
 
 func _check_regions(blocker: Node, expected_regions: Dictionary) -> bool:

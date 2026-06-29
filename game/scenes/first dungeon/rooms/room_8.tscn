@@ -37,6 +37,9 @@ position = Vector2(16, 80)
 blocker_id = "room_8_west_push_block_door"
 starts_open = false
 
+[node name="CollisionShape2D" parent="Room/Blockers/LockedWestEventDoor/BlockerBody" index="0"]
+position = Vector2(11, 8)
+
 [node name="Interactables" type="Node2D" parent="Room"]
 
 [node name="Room8PushBlock" parent="Room/Interactables" instance=ExtResource("5_push_block")]

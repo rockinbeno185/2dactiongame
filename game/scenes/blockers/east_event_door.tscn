@@ -45,5 +45,5 @@ region_rect = Rect2(56, 88, 8, 8)
 [node name="BlockerBody" type="StaticBody2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BlockerBody"]
-position = Vector2(8, 8)
+position = Vector2(5, 8)
 shape = SubResource("RectangleShape2D_blocker")

@@ -180,7 +180,11 @@ func _set_collision_disabled(root: Node, disabled: bool) -> void:
 		return
 
 	if root is CollisionShape2D:
-		(root as CollisionShape2D).disabled = disabled
+		var collision_shape := root as CollisionShape2D
+		if collision_shape.is_inside_tree():
+			collision_shape.set_deferred("disabled", disabled)
+		else:
+			collision_shape.disabled = disabled
 
 	for child in root.get_children():
 		_set_collision_disabled(child, disabled)
