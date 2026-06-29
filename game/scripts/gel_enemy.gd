@@ -23,6 +23,7 @@ const CARDINAL_DIRECTIONS := [
 	Vector2.UP,
 	Vector2.DOWN,
 ]
+const ENEMY_EXIT_BOUNDS_COLLISION_MASK := 4
 
 enum EnemyState {
 	HIDDEN,
@@ -35,9 +36,9 @@ enum EnemyState {
 
 @export var appear_frame_duration := 0.08
 @export var death_frame_duration := 0.05
-@export var rest_duration_range := Vector2(1.0, 3.0)
+@export var rest_duration_range := Vector2(0.55, 1.4)
 @export var hop_distance := 16.0
-@export var hop_speed := 72.0
+@export var hop_speed := 96.0
 @export var contact_damage_halves := 1
 @export var health_units := 1
 
@@ -61,7 +62,7 @@ func _ready() -> void:
 	health_units_remaining = maxi(health_units, 1)
 	rng.randomize()
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = 1 | ENEMY_EXIT_BOUNDS_COLLISION_MASK
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
 	start_hidden()

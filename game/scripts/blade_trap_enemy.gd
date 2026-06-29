@@ -6,6 +6,7 @@ const BLADE_TRAP_TEXTURE := preload("res://assets/placeholders/blade_trap_placeh
 const HURT_RECT := Rect2(Vector2(-8.0, -8.0), Vector2(16.0, 16.0))
 const HALF_SIZE := 8.0
 const FULL_SIZE := 16.0
+const ENEMY_EXIT_BOUNDS_COLLISION_MASK := 4
 
 enum TrapState {
 	HIDDEN,
@@ -18,7 +19,7 @@ enum TrapState {
 @export var retract_speed := 48.0
 @export var contact_damage_halves := 1
 @export var room_bounds := Rect2(Vector2.ZERO, Vector2(256.0, 176.0))
-@export var solid_collision_mask := 1
+@export var solid_collision_mask := 1 | ENEMY_EXIT_BOUNDS_COLLISION_MASK
 @export var movement_probe_step := 2.0
 @export var solid_probe_step := 4.0
 @export var collision_query_shrink := 0.5

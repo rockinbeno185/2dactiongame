@@ -6,6 +6,8 @@ const MESSAGE_PATH := NodePath("World/Room9Scene/Room/Events/Room9SecretEvent/Me
 const LEFT_FIRE_PATH := NodePath("World/Room9Scene/Room/Events/Room9SecretEvent/LeftFire")
 const OLD_MAN_PATH := NodePath("World/Room9Scene/Room/Events/Room9SecretEvent/OldMan")
 const RIGHT_FIRE_PATH := NodePath("World/Room9Scene/Room/Events/Room9SecretEvent/RightFire")
+const EVENT_SOLIDS_PATH := NodePath("World/Room9Scene/Room/Events/Room9SecretEvent/EventSolids")
+const ROOM9_SCENE_PATH := NodePath("World/Room9Scene")
 const ROOM8_COORDS := Vector2i(-1, -3)
 const ROOM9_COORDS := Vector2i(-2, -3)
 const EXPECTED_TEXT := "EASTMOST PENINSULAIS THE SECRET."
@@ -22,8 +24,13 @@ func _initialize() -> void:
 	var left_fire := dungeon.get_node_or_null(LEFT_FIRE_PATH) as Sprite2D
 	var old_man := dungeon.get_node_or_null(OLD_MAN_PATH) as Sprite2D
 	var right_fire := dungeon.get_node_or_null(RIGHT_FIRE_PATH) as Sprite2D
+	var event_solids := dungeon.get_node_or_null(EVENT_SOLIDS_PATH) as StaticBody2D
+	var room9 := dungeon.get_node_or_null(ROOM9_SCENE_PATH)
 
 	if not _check_setup(event, message, left_fire, old_man, right_fire):
+		quit(1)
+		return
+	if not _check_collision_setup(event_solids, room9):
 		quit(1)
 		return
 
@@ -131,6 +138,66 @@ func _check_setup(
 		return false
 	if left_fire.visible or old_man.visible or right_fire.visible:
 		push_error("Room 9 actors should start hidden at runtime.")
+		return false
+
+	return true
+
+
+func _check_collision_setup(event_solids: StaticBody2D, room9: Node) -> bool:
+	if event_solids == null:
+		push_error("Room 9 old-man event is missing EventSolids.")
+		return false
+	if room9 == null:
+		push_error("Dungeon test scene is missing Room 9.")
+		return false
+
+	var expected_shapes := {
+		"MessageGuard": Vector2(256.0, 32.0),
+		"LeftFireBody": Vector2(16.0, 16.0),
+		"OldManBody": Vector2(16.0, 16.0),
+		"RightFireBody": Vector2(16.0, 16.0),
+	}
+	for shape_name in expected_shapes.keys():
+		var collision_shape := event_solids.get_node_or_null(str(shape_name)) as CollisionShape2D
+		if collision_shape == null:
+			push_error("Room 9 EventSolids is missing " + str(shape_name) + ".")
+			return false
+		var rectangle := collision_shape.shape as RectangleShape2D
+		if rectangle == null or rectangle.size != expected_shapes[shape_name]:
+			push_error("Room 9 " + str(shape_name) + " should use " + str(expected_shapes[shape_name]) + ", found " + str(rectangle.size if rectangle != null else null) + ".")
+			return false
+
+	return (
+		_collision_blocks(room9, Vector2(80.0, 92.0), Vector2.UP * 24.0, "left fire")
+		and _collision_blocks(room9, Vector2(128.0, 92.0), Vector2.UP * 24.0, "old man")
+		and _collision_blocks(room9, Vector2(176.0, 92.0), Vector2.UP * 24.0, "right fire")
+		and _collision_blocks(room9, Vector2(128.0, 68.0), Vector2.UP * 24.0, "top message strip")
+	)
+
+
+func _collision_blocks(room9: Node, body_position: Vector2, motion: Vector2, label: String) -> bool:
+	var room_node := room9.get_node_or_null("Room")
+	if room_node == null:
+		push_error("Room 9 is missing its Room node.")
+		return false
+
+	var body := CharacterBody2D.new()
+	body.name = "CollisionProbe"
+	body.position = body_position
+	body.collision_layer = 0
+	body.collision_mask = 1
+
+	var shape := CollisionShape2D.new()
+	var rectangle := RectangleShape2D.new()
+	rectangle.size = Vector2(10.0, 12.0)
+	shape.shape = rectangle
+	body.add_child(shape)
+	room_node.add_child(body)
+	var is_blocked := body.test_move(body.global_transform, motion)
+	body.queue_free()
+
+	if not is_blocked:
+		push_error("Room 9 " + label + " collision should block the player.")
 		return false
 
 	return true

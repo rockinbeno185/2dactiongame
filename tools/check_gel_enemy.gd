@@ -15,6 +15,8 @@ const APPEARING_STATE := 1
 const RESTING_STATE := 2
 const HOPPING_STATE := 3
 const FRAME_LIMIT := 180
+const EXPECTED_REST_DURATION_RANGE := Vector2(0.55, 1.4)
+const EXPECTED_HOP_SPEED := 96.0
 
 
 func _initialize() -> void:
@@ -38,6 +40,9 @@ func _check_gel_behavior() -> bool:
 	var gel := scene.instantiate() as CharacterBody2D
 	root.add_child(gel)
 	await process_frame
+	if not _check_default_timing(gel):
+		gel.queue_free()
+		return false
 	gel.set("appear_frame_duration", 0.01)
 	gel.set("death_frame_duration", 0.01)
 	gel.set("rest_duration_range", Vector2(0.02, 0.02))
@@ -68,6 +73,15 @@ func _check_gel_behavior() -> bool:
 		return false
 
 	gel.queue_free()
+	return true
+
+
+func _check_default_timing(gel: Node) -> bool:
+	if gel.get("rest_duration_range") != EXPECTED_REST_DURATION_RANGE:
+		return _fail(gel, "Gel default rest range should be " + str(EXPECTED_REST_DURATION_RANGE) + ", found " + str(gel.get("rest_duration_range")) + ".")
+	if not is_equal_approx(float(gel.get("hop_speed")), EXPECTED_HOP_SPEED):
+		return _fail(gel, "Gel default hop speed should be " + str(EXPECTED_HOP_SPEED) + ", found " + str(gel.get("hop_speed")) + ".")
+
 	return true
 
 

@@ -5,6 +5,7 @@ const PUSH_BLOCK_PATH := "Room/Interactables/Room8PushBlock"
 const EVENT_DOOR_PATH := "Room/Blockers/LockedWestEventDoor"
 const EVENT_BLOCKER_ID := "room_8_west_push_block_door"
 const FRAME_LIMIT := 120
+const EXPECTED_SLIDE_DURATION := 0.52
 const EXPECTED_BLOCK_REGIONS := {
 	"TopLeft": Rect2(64, 80, 8, 8),
 	"TopRight": Rect2(72, 80, 8, 8),
@@ -67,6 +68,9 @@ func _check_setup(room: Node) -> bool:
 		return false
 	if not bool(block.get("single_use")):
 		push_error("Room 8 push block should stop after one full-block shove.")
+		return false
+	if not is_equal_approx(float(block.get("slide_duration")), EXPECTED_SLIDE_DURATION):
+		push_error("Room 8 push block slide duration should be " + str(EXPECTED_SLIDE_DURATION) + ", found " + str(block.get("slide_duration")) + ".")
 		return false
 
 	for sprite_name in EXPECTED_BLOCK_REGIONS.keys():

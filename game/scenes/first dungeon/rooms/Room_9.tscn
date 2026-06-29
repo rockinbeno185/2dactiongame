@@ -8,6 +8,12 @@
 [ext_resource type="Texture2D" uid="uid://dav0y4c32dy3l" path="res://assets/placeholders/enemy_appear_placeholder.png" id="6_enemy_appear"]
 [ext_resource type="Texture2D" uid="uid://cj5ed4r3q62ns" path="res://assets/placeholders/game_over_font.png" id="7_message_font"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_secret_actor"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_message_guard"]
+size = Vector2(256, 32)
+
 [node name="Room9" type="Node2D" unique_id=57402217]
 
 [node name="Room" type="Node2D" parent="." unique_id=1127517488]
@@ -61,3 +67,21 @@ position = Vector2(176, 72)
 texture = ExtResource("5_old_man_fire")
 region_enabled = true
 region_rect = Rect2(35, 2, 16, 16)
+
+[node name="EventSolids" type="StaticBody2D" parent="Room/Events/Room9SecretEvent" unique_id=779115842]
+
+[node name="MessageGuard" type="CollisionShape2D" parent="Room/Events/Room9SecretEvent/EventSolids" unique_id=1546524467]
+position = Vector2(128, 40)
+shape = SubResource("RectangleShape2D_message_guard")
+
+[node name="LeftFireBody" type="CollisionShape2D" parent="Room/Events/Room9SecretEvent/EventSolids" unique_id=1232774826]
+position = Vector2(80, 72)
+shape = SubResource("RectangleShape2D_secret_actor")
+
+[node name="OldManBody" type="CollisionShape2D" parent="Room/Events/Room9SecretEvent/EventSolids" unique_id=1648576058]
+position = Vector2(128, 72)
+shape = SubResource("RectangleShape2D_secret_actor")
+
+[node name="RightFireBody" type="CollisionShape2D" parent="Room/Events/Room9SecretEvent/EventSolids" unique_id=684824798]
+position = Vector2(176, 72)
+shape = SubResource("RectangleShape2D_secret_actor")

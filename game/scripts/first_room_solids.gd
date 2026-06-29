@@ -9,8 +9,10 @@ const SIDE_DOOR_OPENING_MAX_Y := 120.0
 const VERTICAL_DOOR_OPENING_MIN_X := 112.0
 const VERTICAL_DOOR_OPENING_MAX_X := 144.0
 const PLAYER_ONLY_SOLID_LAYER := 2
+const ENEMY_ONLY_SOLID_LAYER := 4
 
 var player_only_collision_root: StaticBody2D
+var enemy_only_collision_root: StaticBody2D
 
 
 func _ready() -> void:
@@ -67,6 +69,7 @@ func _add_outer_bounds() -> void:
 	_add_side_bound_with_door_opening(room_size.x, room_size.y)
 	_add_top_bottom_bound_with_door_opening(-TileRules.TILE_SIZE, room_size.x)
 	_add_top_bottom_bound_with_door_opening(room_size.y, room_size.x)
+	_add_enemy_exit_bounds(room_size)
 
 
 func _add_side_bound_with_door_opening(x: float, room_height: float) -> void:
@@ -80,6 +83,38 @@ func _add_top_bottom_bound_with_door_opening(y: float, room_width: float) -> voi
 		Vector2(VERTICAL_DOOR_OPENING_MAX_X, y),
 		Vector2(room_width - VERTICAL_DOOR_OPENING_MAX_X, TileRules.TILE_SIZE)
 	))
+
+
+func _add_enemy_exit_bounds(room_size: Vector2) -> void:
+	var enemy_bounds := _get_enemy_only_collision_root()
+	_add_rect_collision(
+		Rect2(
+			Vector2(-TileRules.TILE_SIZE, SIDE_DOOR_OPENING_MIN_Y),
+			Vector2(TileRules.TILE_SIZE, SIDE_DOOR_OPENING_MAX_Y - SIDE_DOOR_OPENING_MIN_Y)
+		),
+		enemy_bounds
+	)
+	_add_rect_collision(
+		Rect2(
+			Vector2(room_size.x, SIDE_DOOR_OPENING_MIN_Y),
+			Vector2(TileRules.TILE_SIZE, SIDE_DOOR_OPENING_MAX_Y - SIDE_DOOR_OPENING_MIN_Y)
+		),
+		enemy_bounds
+	)
+	_add_rect_collision(
+		Rect2(
+			Vector2(VERTICAL_DOOR_OPENING_MIN_X, -TileRules.TILE_SIZE),
+			Vector2(VERTICAL_DOOR_OPENING_MAX_X - VERTICAL_DOOR_OPENING_MIN_X, TileRules.TILE_SIZE)
+		),
+		enemy_bounds
+	)
+	_add_rect_collision(
+		Rect2(
+			Vector2(VERTICAL_DOOR_OPENING_MIN_X, room_size.y),
+			Vector2(VERTICAL_DOOR_OPENING_MAX_X - VERTICAL_DOOR_OPENING_MIN_X, TileRules.TILE_SIZE)
+		),
+		enemy_bounds
+	)
 
 
 func _add_rect_collision(rect: Rect2, parent_node: Node = self) -> void:
@@ -102,3 +137,15 @@ func _get_player_only_collision_root() -> StaticBody2D:
 	player_only_collision_root.collision_mask = 0
 	add_child(player_only_collision_root)
 	return player_only_collision_root
+
+
+func _get_enemy_only_collision_root() -> StaticBody2D:
+	if enemy_only_collision_root != null:
+		return enemy_only_collision_root
+
+	enemy_only_collision_root = StaticBody2D.new()
+	enemy_only_collision_root.name = "EnemyExitBounds"
+	enemy_only_collision_root.collision_layer = ENEMY_ONLY_SOLID_LAYER
+	enemy_only_collision_root.collision_mask = 0
+	add_child(enemy_only_collision_root)
+	return enemy_only_collision_root

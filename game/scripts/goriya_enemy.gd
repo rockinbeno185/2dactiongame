@@ -35,6 +35,7 @@ const DAMAGE_ORANGE_GREEN := Color(216.0 / 255.0, 40.0 / 255.0, 0.0)
 const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
+const ENEMY_EXIT_BOUNDS_COLLISION_MASK := 4
 const DOWN_FRAME := 0
 const UP_FRAME := 1
 const SIDE_FRAME := 2
@@ -103,7 +104,7 @@ func _ready() -> void:
 	health_units_remaining = maxi(health_units, 1)
 	rng.randomize()
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = 1 | ENEMY_EXIT_BOUNDS_COLLISION_MASK
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
 	_setup_damage_palette_material()

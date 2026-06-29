@@ -3,6 +3,7 @@ extends SceneTree
 const ROOM_SCENE_PATH := "res://scenes/first dungeon/rooms/Room_17.tscn"
 const PUSH_BLOCK_PATH := "Room/Interactables/Room17PushBlock"
 const FRAME_LIMIT := 120
+const EXPECTED_SLIDE_DURATION := 0.52
 const EXPECTED_BLOCK_REGIONS := {
 	"TopLeft": Rect2(64, 80, 8, 8),
 	"TopRight": Rect2(72, 80, 8, 8),
@@ -45,6 +46,10 @@ func _check_setup() -> bool:
 		return false
 	if not bool(block.get("can_push_up")) or not bool(block.get("can_push_down")):
 		push_error("Room 17 push block should be pushable up and down.")
+		room.free()
+		return false
+	if not is_equal_approx(float(block.get("slide_duration")), EXPECTED_SLIDE_DURATION):
+		push_error("Room 17 push block slide duration should be " + str(EXPECTED_SLIDE_DURATION) + ", found " + str(block.get("slide_duration")) + ".")
 		room.free()
 		return false
 
