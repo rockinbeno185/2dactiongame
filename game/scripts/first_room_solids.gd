@@ -8,6 +8,9 @@ const SIDE_DOOR_OPENING_MIN_Y := 64.0
 const SIDE_DOOR_OPENING_MAX_Y := 120.0
 const VERTICAL_DOOR_OPENING_MIN_X := 112.0
 const VERTICAL_DOOR_OPENING_MAX_X := 144.0
+const PLAYER_ONLY_SOLID_LAYER := 2
+
+var player_only_collision_root: StaticBody2D
 
 
 func _ready() -> void:
@@ -23,7 +26,11 @@ func _build_collision() -> void:
 	for cell in tile_map.get_used_cells():
 		var source_id := tile_map.get_cell_source_id(cell)
 		var atlas_coords := tile_map.get_cell_atlas_coords(cell)
-		if not TileRules.is_walkable_tile(source_id, atlas_coords):
+		if TileRules.is_walkable_tile(source_id, atlas_coords):
+			continue
+		if TileRules.is_player_only_solid_tile(source_id, atlas_coords):
+			_add_player_only_tile_collision(cell)
+		else:
 			_add_tile_collision(cell)
 
 	_add_outer_bounds()
@@ -31,6 +38,13 @@ func _build_collision() -> void:
 
 func _add_tile_collision(tile: Vector2i) -> void:
 	_add_rect_collision(Rect2(tile.x * TileRules.TILE_SIZE, tile.y * TileRules.TILE_SIZE, TileRules.TILE_SIZE, TileRules.TILE_SIZE))
+
+
+func _add_player_only_tile_collision(tile: Vector2i) -> void:
+	_add_rect_collision(
+		Rect2(tile.x * TileRules.TILE_SIZE, tile.y * TileRules.TILE_SIZE, TileRules.TILE_SIZE, TileRules.TILE_SIZE),
+		_get_player_only_collision_root()
+	)
 
 
 func _add_outer_bounds() -> void:
@@ -54,11 +68,23 @@ func _add_top_bottom_bound_with_door_opening(y: float, room_width: float) -> voi
 	))
 
 
-func _add_rect_collision(rect: Rect2) -> void:
+func _add_rect_collision(rect: Rect2, parent_node: Node = self) -> void:
 	var shape := RectangleShape2D.new()
 	shape.size = rect.size
 
 	var collision := CollisionShape2D.new()
 	collision.shape = shape
 	collision.position = rect.position + rect.size * 0.5
-	add_child(collision)
+	parent_node.add_child(collision)
+
+
+func _get_player_only_collision_root() -> StaticBody2D:
+	if player_only_collision_root != null:
+		return player_only_collision_root
+
+	player_only_collision_root = StaticBody2D.new()
+	player_only_collision_root.name = "PlayerOnlySolids"
+	player_only_collision_root.collision_layer = PLAYER_ONLY_SOLID_LAYER
+	player_only_collision_root.collision_mask = 0
+	add_child(player_only_collision_root)
+	return player_only_collision_root

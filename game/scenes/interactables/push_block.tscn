@@ -1,0 +1,75 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" uid="uid://q80ps1s06juy" path="res://assets/placeholders/dungeon_tileset.png" id="1_tiles"]
+[ext_resource type="Script" path="res://scripts/push_block.gd" id="2_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_sensor"]
+size = Vector2(4, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_top_sensor"]
+size = Vector2(12, 4)
+
+[node name="PushBlock" type="StaticBody2D"]
+z_index = 12
+script = ExtResource("2_script")
+
+[node name="TopLeft" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(4, 4)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(64, 80, 8, 8)
+
+[node name="TopRight" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(12, 4)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(72, 80, 8, 8)
+
+[node name="BottomLeft" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(4, 12)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(64, 88, 8, 8)
+
+[node name="BottomRight" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(12, 12)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(72, 88, 8, 8)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(8, 8)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="PushSensors" type="Node2D" parent="."]
+
+[node name="Left" type="Area2D" parent="PushSensors"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PushSensors/Left"]
+position = Vector2(-2, 8)
+shape = SubResource("RectangleShape2D_side_sensor")
+
+[node name="Right" type="Area2D" parent="PushSensors"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PushSensors/Right"]
+position = Vector2(18, 8)
+shape = SubResource("RectangleShape2D_side_sensor")
+
+[node name="Top" type="Area2D" parent="PushSensors"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PushSensors/Top"]
+position = Vector2(8, -2)
+shape = SubResource("RectangleShape2D_top_sensor")
+
+[node name="Bottom" type="Area2D" parent="PushSensors"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PushSensors/Bottom"]
+position = Vector2(8, 18)
+shape = SubResource("RectangleShape2D_top_sensor")

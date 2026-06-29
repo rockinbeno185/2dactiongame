@@ -24,6 +24,7 @@ const ROOM_ENEMY_GROUP := "room_enemy"
 const GAME_OVER_MAP_EFFECT_Z_INDEX := 25
 const GAME_OVER_PLAYER_Z_INDEX := 30
 const GAME_OVER_TEXT_Z_INDEX := 35
+const STAIR_FADE_Z_INDEX := 80
 const GAME_OVER_FONT_PATH := "res://assets/placeholders/game_over_font.png"
 const GAME_OVER_TEXT := "GAME OVER"
 const GAME_OVER_GLYPH_SIZE := Vector2(8.0, 8.0)
@@ -72,6 +73,15 @@ const START_MENU_NEXT_KEYS := [
 @export var doorway_walk_duration := 0.28
 @export var room_slide_duration := 2.0
 @export var scroll_pause_duration := 0.08
+@export var stair_fade_duration := 0.18
+@export var stair_room17_coords := Vector2i(-1, -5)
+@export var stair_sidescroller_coords := Vector2i(-2, -5)
+@export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
+@export var stair_room17_spawn_position := Vector2(132.0, 168.0)
+@export var stair_sidescroller_ladder_rect := Rect2(48.0, 0.0, 16.0, 18.0)
+@export var stair_sidescroller_ladder_start := Vector2(56.0, 64.0)
+@export var stair_sidescroller_ladder_end := Vector2(56.0, 88.0)
+@export var stair_ladder_walk_duration := 0.35
 @export var death_flash_duration := 1.0
 @export var death_spin_duration := 1.5
 @export var death_map_fade_duration := 0.8
@@ -99,6 +109,7 @@ var game_over_red_overlay: ColorRect
 var game_over_black_overlay: ColorRect
 var game_over_text_root: Node2D
 var game_over_font_texture: Texture2D
+var stair_fade_overlay: ColorRect
 
 
 func _ready() -> void:
@@ -106,6 +117,7 @@ func _ready() -> void:
 	_refresh_available_room_coords()
 	_configure_hud_minimap()
 	_sync_hud_minimap_current_room()
+	_create_stair_fade_overlay()
 	_create_game_over_nodes()
 	_connect_player_death_signal()
 	_hide_all_room_enemies()
@@ -158,7 +170,11 @@ func _physics_process(_delta: float) -> void:
 	if _player_is_attack_locked() or _player_attack_button_pressed():
 		return
 
-	if _player_is_at_left_door() and _left_pressed() and _can_transition_direction(-1):
+	if _should_enter_sidescroller_stairs():
+		_begin_stair_transition_to_sidescroller()
+	elif _should_leave_sidescroller_stairs():
+		_begin_stair_transition_to_room17()
+	elif _player_is_at_left_door() and _left_pressed() and _can_transition_direction(-1):
 		_begin_horizontal_transition(-1)
 	elif _player_is_at_right_door() and _right_pressed() and _can_transition_direction(1):
 		_begin_horizontal_transition(1)
@@ -322,12 +338,118 @@ func _run_room_transition(direction: Vector2i) -> void:
 	room_transition_finished.emit(direction, _get_current_room_node())
 
 
+func _begin_stair_transition_to_sidescroller() -> void:
+	if game_over_active or transitioning:
+		return
+	if not _has_room_at(stair_sidescroller_coords):
+		return
+
+	transitioning = true
+	_run_stair_transition_to_sidescroller()
+
+
+func _run_stair_transition_to_sidescroller() -> void:
+	_hide_all_room_enemies()
+	_set_player_collision_enabled(false)
+	player.set_controls_enabled(false)
+	player.visible = false
+	player.set_scripted_walk_direction(Vector2.ZERO)
+
+	await _fade_gameplay_to_black()
+	_move_to_room_coords(stair_sidescroller_coords)
+	player.position = stair_sidescroller_ladder_start
+	player.visible = true
+	player.set_scripted_walk_direction(Vector2.DOWN)
+	await _fade_gameplay_from_black()
+	await _tween_node_property(player, "position", stair_sidescroller_ladder_end, stair_ladder_walk_duration)
+
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	player.set_controls_enabled(true)
+	_set_player_collision_enabled(true)
+	transitioning = false
+	_reveal_current_room_enemies()
+	room_transition_finished.emit(Vector2i.LEFT, _get_current_room_node())
+
+
+func _begin_stair_transition_to_room17() -> void:
+	if game_over_active or transitioning:
+		return
+	if not _has_room_at(stair_room17_coords):
+		return
+
+	transitioning = true
+	_run_stair_transition_to_room17()
+
+
+func _run_stair_transition_to_room17() -> void:
+	_hide_all_room_enemies()
+	_set_player_collision_enabled(false)
+	player.set_controls_enabled(false)
+	player.set_scripted_walk_direction(Vector2.UP)
+	await _tween_node_property(player, "position", stair_sidescroller_ladder_start, stair_ladder_walk_duration)
+
+	player.visible = false
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	await _fade_gameplay_to_black()
+	_move_to_room_coords(stair_room17_coords)
+	player.position = stair_room17_spawn_position
+	await _fade_gameplay_from_black()
+
+	player.visible = true
+	player.set_controls_enabled(true)
+	_set_player_collision_enabled(true)
+	transitioning = false
+	_reveal_current_room_enemies()
+	room_transition_finished.emit(Vector2i.RIGHT, _get_current_room_node())
+
+
+func _move_to_room_coords(room_coords: Vector2i) -> void:
+	current_room_x = room_coords.x
+	current_room_y = room_coords.y
+	world.position = Vector2(
+		-current_room_x * ROOM_WIDTH,
+		-current_room_y * ROOM_HEIGHT
+	)
+	_sync_hud_minimap_current_room()
+
+
 func _tween_node_property(node: Node, property: NodePath, value: Variant, duration: float) -> void:
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_LINEAR)
 	tween.set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(node, property, value, duration)
 	await tween.finished
+
+
+func _create_stair_fade_overlay() -> void:
+	stair_fade_overlay = ColorRect.new()
+	stair_fade_overlay.name = "StairGameplayFade"
+	stair_fade_overlay.position = Vector2(0.0, HUD_HEIGHT)
+	stair_fade_overlay.size = Vector2(ROOM_WIDTH, ROOM_HEIGHT)
+	stair_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
+	stair_fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stair_fade_overlay.z_index = STAIR_FADE_Z_INDEX
+	stair_fade_overlay.visible = false
+	add_child(stair_fade_overlay)
+
+
+func _fade_gameplay_to_black() -> void:
+	await _tween_stair_fade_alpha(1.0)
+
+
+func _fade_gameplay_from_black() -> void:
+	await _tween_stair_fade_alpha(0.0)
+
+
+func _tween_stair_fade_alpha(target_alpha: float) -> void:
+	if stair_fade_overlay == null:
+		return
+
+	stair_fade_overlay.visible = true
+	var target_color := stair_fade_overlay.color
+	target_color.a = clampf(target_alpha, 0.0, 1.0)
+	await _tween_node_property(stair_fade_overlay, "color", target_color, stair_fade_duration)
+	stair_fade_overlay.visible = target_color.a > 0.0
 
 
 func _set_player_collision_enabled(is_enabled: bool) -> void:
@@ -787,6 +909,26 @@ func _player_is_attack_locked() -> bool:
 
 func _player_attack_button_pressed() -> bool:
 	return player.has_method("is_attack_button_pressed") and player.is_attack_button_pressed()
+
+
+func _should_enter_sidescroller_stairs() -> bool:
+	if Vector2i(current_room_x, current_room_y) != stair_room17_coords:
+		return false
+
+	return stair_room17_rect.has_point(_get_player_room_local_position())
+
+
+func _should_leave_sidescroller_stairs() -> bool:
+	if Vector2i(current_room_x, current_room_y) != stair_sidescroller_coords:
+		return false
+	if not _up_pressed():
+		return false
+
+	return stair_sidescroller_ladder_rect.has_point(_get_player_room_local_position())
+
+
+func _get_player_room_local_position() -> Vector2:
+	return Vector2(player.position.x, player.position.y - HUD_HEIGHT)
 
 
 func _get_entry_position(direction: Vector2i) -> Vector2:
