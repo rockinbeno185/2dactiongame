@@ -8,8 +8,7 @@ const ROOM4_PATH := "World/Room4Scene"
 const SHARED_BLOCKER_ID := "room_1_north_key_door"
 const ROOM1_BLOCKER_POSITION := Vector2(120, 16)
 const ROOM4_BLOCKER_POSITION := Vector2(120, 144)
-const ROOM1_BLOCKER_BODY_POSITION := Vector2(8, 12)
-const ROOM4_BLOCKER_BODY_POSITION := Vector2(8, 6)
+const BLOCKER_BODY_POSITION := Vector2(8, 8)
 const ROOM1_DOOR_APPROACH_POSITION := Vector2(128, 112)
 const ROOM1_DOOR_TEST_MOTION := Vector2(0, -64)
 const ROOM1_WALK_START_POSITION := Vector2(128, 112)
@@ -188,7 +187,7 @@ func _check_room1_setup(blocker: Node) -> bool:
 
 	if not _check_horizontal_trigger(blocker, Vector2(8, 20), "Room 1 north"):
 		return false
-	if not _check_body_position(blocker, ROOM1_BLOCKER_BODY_POSITION, "Room 1 north"):
+	if not _check_body_position(blocker, BLOCKER_BODY_POSITION, "Room 1 north"):
 		return false
 	if not _check_regions(blocker, ROOM1_EXPECTED_REGIONS):
 		return false
@@ -203,7 +202,7 @@ func _check_room4_setup(blocker: Node) -> bool:
 
 	if not _check_horizontal_trigger(blocker, Vector2(8, -4), "Room 4 south"):
 		return false
-	if not _check_body_position(blocker, ROOM4_BLOCKER_BODY_POSITION, "Room 4 south"):
+	if not _check_body_position(blocker, BLOCKER_BODY_POSITION, "Room 4 south"):
 		return false
 	if not _check_regions(blocker, ROOM4_EXPECTED_REGIONS):
 		return false

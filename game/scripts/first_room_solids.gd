@@ -8,10 +8,6 @@ const SIDE_DOOR_OPENING_MIN_Y := 64.0
 const SIDE_DOOR_OPENING_MAX_Y := 120.0
 const VERTICAL_DOOR_OPENING_MIN_X := 112.0
 const VERTICAL_DOOR_OPENING_MAX_X := 144.0
-const BLOCKER_CLEARANCE_DEPTH := 56.0
-const BLOCKER_CLEARANCE_SIDE_PADDING := 16.0
-const BLOCKER_CLEARANCE_VERTICAL_PADDING := 8.0
-const EDGE_BLOCKER_MARGIN := 40.0
 const PLAYER_ONLY_SOLID_LAYER := 2
 
 var player_only_collision_root: StaticBody2D
@@ -27,12 +23,9 @@ func _build_collision() -> void:
 		push_warning("First-room collision could not find TileMapLayer at " + str(tile_map_path) + ".")
 		return
 
-	var blocker_clearance_rects := _get_blocker_clearance_rects()
 	for cell in tile_map.get_used_cells():
 		var source_id := tile_map.get_cell_source_id(cell)
 		var atlas_coords := tile_map.get_cell_atlas_coords(cell)
-		if _cell_is_in_clearance(cell, blocker_clearance_rects):
-			continue
 		if TileRules.is_walkable_tile(source_id, atlas_coords):
 			continue
 		if TileRules.is_player_only_solid_tile(source_id, atlas_coords):
@@ -55,59 +48,6 @@ func _get_tile_map() -> TileMapLayer:
 			return tile_map
 
 	return get_node_or_null("../Tiles") as TileMapLayer
-
-
-func _get_blocker_clearance_rects() -> Array[Rect2]:
-	var clearances: Array[Rect2] = []
-	var parent_node := get_parent()
-	if parent_node == null:
-		return clearances
-
-	var blockers := parent_node.get_node_or_null("Blockers")
-	if blockers == null:
-		return clearances
-
-	var room_size := Vector2(TileRules.ROOM_SIZE)
-	for child in blockers.get_children():
-		var blocker := child as Node2D
-		if blocker == null:
-			continue
-
-		var blocker_position := blocker.position
-		if blocker_position.y <= EDGE_BLOCKER_MARGIN:
-			clearances.append(Rect2(
-				Vector2(blocker_position.x - BLOCKER_CLEARANCE_SIDE_PADDING, 0.0),
-				Vector2(BLOCKER_CLEARANCE_SIDE_PADDING * 2.0, BLOCKER_CLEARANCE_DEPTH)
-			))
-		elif blocker_position.y >= room_size.y - EDGE_BLOCKER_MARGIN:
-			clearances.append(Rect2(
-				Vector2(blocker_position.x - BLOCKER_CLEARANCE_SIDE_PADDING, room_size.y - BLOCKER_CLEARANCE_DEPTH),
-				Vector2(BLOCKER_CLEARANCE_SIDE_PADDING * 2.0, BLOCKER_CLEARANCE_DEPTH)
-			))
-		elif blocker_position.x <= EDGE_BLOCKER_MARGIN:
-			clearances.append(Rect2(
-				Vector2(0.0, blocker_position.y - BLOCKER_CLEARANCE_VERTICAL_PADDING),
-				Vector2(BLOCKER_CLEARANCE_DEPTH, BLOCKER_CLEARANCE_VERTICAL_PADDING * 2.0)
-			))
-		elif blocker_position.x >= room_size.x - EDGE_BLOCKER_MARGIN:
-			clearances.append(Rect2(
-				Vector2(room_size.x - BLOCKER_CLEARANCE_DEPTH, blocker_position.y - BLOCKER_CLEARANCE_VERTICAL_PADDING),
-				Vector2(BLOCKER_CLEARANCE_DEPTH, BLOCKER_CLEARANCE_VERTICAL_PADDING * 2.0)
-			))
-
-	return clearances
-
-
-func _cell_is_in_clearance(cell: Vector2i, clearances: Array[Rect2]) -> bool:
-	var cell_center := Vector2(
-		(float(cell.x) + 0.5) * TileRules.TILE_SIZE,
-		(float(cell.y) + 0.5) * TileRules.TILE_SIZE
-	)
-	for clearance in clearances:
-		if clearance.has_point(cell_center):
-			return true
-
-	return false
 
 
 func _add_tile_collision(tile: Vector2i) -> void:

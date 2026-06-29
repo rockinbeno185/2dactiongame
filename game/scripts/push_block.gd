@@ -11,7 +11,7 @@ signal pushed(direction: Vector2i)
 @export var single_use := true
 @export var push_hold_time := 0.22
 @export var push_distance := 16.0
-@export var slide_duration := 0.18
+@export var slide_duration := 0.26
 @export var collision_shape_path := NodePath("CollisionShape2D")
 
 const CLEARANCE_QUERY_SHRINK := 1.0

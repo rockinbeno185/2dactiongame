@@ -10,7 +10,7 @@ size = Vector2(16, 16)
 size = Vector2(16, 8)
 
 [node name="KeyLockedDoor" type="Node2D"]
-z_index = 20
+z_index = 9
 script = ExtResource("2_blocker")
 requires_key = true
 
@@ -47,7 +47,7 @@ region_rect = Rect2(104, 72, 8, 8)
 [node name="BlockerBody" type="StaticBody2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BlockerBody"]
-position = Vector2(8, 12)
+position = Vector2(8, 8)
 shape = SubResource("RectangleShape2D_blocker")
 
 [node name="UnlockTrigger" type="Area2D" parent="."]

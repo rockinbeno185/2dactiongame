@@ -10,7 +10,7 @@ size = Vector2(16, 16)
 size = Vector2(16, 16)
 
 [node name="SouthBombableWall" type="Node2D"]
-z_index = 20
+z_index = 9
 script = ExtResource("2_blocker")
 open_on_player_touch = false
 open_on_bomb_hit = true
@@ -48,7 +48,7 @@ region_rect = Rect2(112, 104, 8, 8)
 [node name="BlockerBody" type="StaticBody2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BlockerBody"]
-position = Vector2(8, 6)
+position = Vector2(8, 8)
 shape = SubResource("RectangleShape2D_blocker")
 
 [node name="BombTrigger" type="Area2D" parent="."]
