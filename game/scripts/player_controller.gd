@@ -5,15 +5,32 @@ signal health_changed(current_halves: int, max_halves: int)
 @export var speed: float = 72.0
 @export var attack_frame_duration: float = 0.06
 @export var max_health_halves := 6
-@export var contact_damage_cooldown := 0.8
+@export var contact_damage_cooldown := 1.5
+@export var damage_knockback_distance := 40.0
+@export var damage_knockback_duration := 0.22
+@export var damage_palette_frame_duration := 0.08
 
 const HERO_ATLAS := preload("res://assets/placeholders/hero_basic_movement.png")
 const ATTACK_ATLAS := preload("res://assets/placeholders/woodsword_attack_sprites.png")
+const DAMAGE_PALETTE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const ROOM_ENEMY_GROUP := "room_enemy"
 const WALK_FRAME_SIZE := Vector2i(16, 16)
 const WALK_FRAMES_PER_SECOND := 8.0
 const WALK_SPRITE_POSITION := Vector2(0.0, -7.0)
 const PLAYER_HURT_RECT := Rect2(Vector2(-5.0, -12.0), Vector2(10.0, 12.0))
+const DAMAGE_PALETTE_PHASE_COUNT := 4
+const DAMAGE_GRAY_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_GRAY_ORANGE := Color(188.0 / 255.0, 188.0 / 255.0, 188.0 / 255.0)
+const DAMAGE_GRAY_GREEN := Color(116.0 / 255.0, 116.0 / 255.0, 116.0 / 255.0)
+const DAMAGE_CYAN_BROWN := Color(0.0, 232.0 / 255.0, 216.0 / 255.0)
+const DAMAGE_CYAN_ORANGE := Color(0.0, 128.0 / 255.0, 136.0 / 255.0)
+const DAMAGE_CYAN_GREEN := Color(24.0 / 255.0, 60.0 / 255.0, 92.0 / 255.0)
+const DAMAGE_ORANGE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_ORANGE_ORANGE := Color(252.0 / 255.0, 152.0 / 255.0, 56.0 / 255.0)
+const DAMAGE_ORANGE_GREEN := Color(216.0 / 255.0, 40.0 / 255.0, 0.0)
+const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
+const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
 const ATTACK_HITBOX_UP := Rect2(Vector2(-10.0, -34.0), Vector2(20.0, 24.0))
 const ATTACK_HITBOX_DOWN := Rect2(Vector2(-10.0, -2.0), Vector2(20.0, 24.0))
 const ATTACK_HITBOX_RIGHT := Rect2(Vector2(4.0, -17.0), Vector2(26.0, 20.0))
@@ -54,6 +71,12 @@ var attack_was_pressed := false
 var attack_hit_targets := []
 var health_halves := 6
 var contact_damage_cooldown_remaining := 0.0
+var damage_knockback_time_remaining := 0.0
+var damage_knockback_direction := Vector2.ZERO
+var damage_knockback_speed := 0.0
+var damage_palette_time := 0.0
+var damage_palette_phase := -1
+var damage_palette_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -61,6 +84,7 @@ func _ready() -> void:
 	sprite.texture = HERO_ATLAS
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
+	_setup_damage_palette_material()
 	_update_walk_sprite(Vector2.ZERO, 0.0)
 	health_changed.emit(health_halves, max_health_halves)
 
@@ -68,7 +92,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var attack_pressed := is_attack_button_pressed()
 
-	if is_attacking:
+	_update_contact_damage_cooldown(delta)
+
+	if damage_knockback_time_remaining > 0.0:
+		_update_damage_knockback(delta)
+	elif is_attacking:
 		velocity = Vector2.ZERO
 		_update_attack(delta)
 	elif controls_enabled:
@@ -83,7 +111,6 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		_update_walk_sprite(scripted_input, delta)
 
-	_update_contact_damage_cooldown(delta)
 	_apply_enemy_contact_damage()
 
 	attack_was_pressed = attack_pressed
@@ -105,7 +132,7 @@ func set_scripted_walk_direction(direction: Vector2) -> void:
 
 
 func try_attack() -> bool:
-	if not controls_enabled or is_attacking:
+	if not controls_enabled or is_attacking or damage_knockback_time_remaining > 0.0:
 		return false
 
 	_start_attack()
@@ -132,6 +159,14 @@ func get_max_health_halves() -> int:
 	return max_health_halves
 
 
+func is_damage_recoiling() -> bool:
+	return damage_knockback_time_remaining > 0.0
+
+
+func is_invincible() -> bool:
+	return contact_damage_cooldown_remaining > 0.0
+
+
 func take_damage(damage_halves: int, _source: Node = null) -> bool:
 	if damage_halves <= 0 or health_halves <= 0:
 		return false
@@ -139,9 +174,78 @@ func take_damage(damage_halves: int, _source: Node = null) -> bool:
 		return false
 
 	health_halves = maxi(health_halves - damage_halves, 0)
-	contact_damage_cooldown_remaining = contact_damage_cooldown
+	_start_damage_response(_source)
 	health_changed.emit(health_halves, max_health_halves)
 	return true
+
+
+func _setup_damage_palette_material() -> void:
+	damage_palette_material = ShaderMaterial.new()
+	damage_palette_material.shader = DAMAGE_PALETTE_SHADER
+	sprite.material = damage_palette_material
+	_set_damage_palette_phase(-1)
+
+
+func _start_damage_response(source: Node) -> void:
+	_cancel_attack()
+
+	damage_knockback_direction = _get_damage_knockback_direction(source)
+	if (
+		damage_knockback_direction != Vector2.ZERO
+		and damage_knockback_distance > 0.0
+		and damage_knockback_duration > 0.0
+	):
+		damage_knockback_time_remaining = damage_knockback_duration
+		damage_knockback_speed = damage_knockback_distance / damage_knockback_duration
+	else:
+		damage_knockback_time_remaining = 0.0
+		damage_knockback_speed = 0.0
+
+	contact_damage_cooldown_remaining = maxf(contact_damage_cooldown, damage_knockback_time_remaining)
+	damage_palette_time = 0.0
+	_set_damage_palette_phase(0)
+	_update_walk_sprite(Vector2.ZERO, 0.0)
+
+
+func _get_damage_knockback_direction(source: Node) -> Vector2:
+	var direction := Vector2.ZERO
+	var source_2d := source as Node2D
+	if source_2d != null:
+		direction = global_position - source_2d.global_position
+
+	if direction.length_squared() <= 0.01 and source != null:
+		var source_velocity = source.get("velocity")
+		if source_velocity is Vector2:
+			direction = source_velocity
+
+	if direction.length_squared() <= 0.01:
+		direction = -last_facing
+
+	return _get_cardinal_direction(direction)
+
+
+func _get_cardinal_direction(direction: Vector2) -> Vector2:
+	if direction.length_squared() <= 0.01:
+		return Vector2.ZERO
+	if absf(direction.x) > absf(direction.y):
+		return Vector2(1.0 if direction.x > 0.0 else -1.0, 0.0)
+
+	return Vector2(0.0, 1.0 if direction.y > 0.0 else -1.0)
+
+
+func _update_damage_knockback(delta: float) -> void:
+	var step_duration := minf(delta, damage_knockback_time_remaining)
+	var motion := damage_knockback_direction * damage_knockback_speed * step_duration
+	velocity = damage_knockback_direction * damage_knockback_speed
+	_update_walk_sprite(Vector2.ZERO, 0.0)
+
+	var collision := move_and_collide(motion)
+	damage_knockback_time_remaining = maxf(damage_knockback_time_remaining - delta, 0.0)
+	if collision != null:
+		damage_knockback_time_remaining = 0.0
+
+	if damage_knockback_time_remaining <= 0.0:
+		velocity = Vector2.ZERO
 
 
 func _read_cardinal_input() -> Vector2:
@@ -253,10 +357,49 @@ func _get_player_hurt_rect() -> Rect2:
 
 
 func _update_contact_damage_cooldown(delta: float) -> void:
+	if contact_damage_cooldown_remaining > 0.0:
+		contact_damage_cooldown_remaining = maxf(contact_damage_cooldown_remaining - delta, 0.0)
+
+	_update_damage_palette(delta)
+
+
+func _update_damage_palette(delta: float) -> void:
 	if contact_damage_cooldown_remaining <= 0.0:
+		damage_palette_time = 0.0
+		_set_damage_palette_phase(-1)
 		return
 
-	contact_damage_cooldown_remaining = maxf(contact_damage_cooldown_remaining - delta, 0.0)
+	damage_palette_time += delta
+	var frame_duration := maxf(damage_palette_frame_duration, 0.001)
+	var phase_index := int(damage_palette_time / frame_duration) % DAMAGE_PALETTE_PHASE_COUNT
+	_set_damage_palette_phase(phase_index)
+
+
+func _set_damage_palette_phase(phase_index: int) -> void:
+	if damage_palette_material == null or damage_palette_phase == phase_index:
+		return
+
+	damage_palette_phase = phase_index
+	if phase_index < 0:
+		damage_palette_material.set_shader_parameter("enabled", false)
+		return
+
+	damage_palette_material.set_shader_parameter("enabled", true)
+	match phase_index:
+		0:
+			_apply_damage_palette_colors(DAMAGE_GRAY_BROWN, DAMAGE_GRAY_ORANGE, DAMAGE_GRAY_GREEN)
+		1:
+			_apply_damage_palette_colors(DAMAGE_CYAN_BROWN, DAMAGE_CYAN_ORANGE, DAMAGE_CYAN_GREEN)
+		2:
+			_apply_damage_palette_colors(DAMAGE_ORANGE_BROWN, DAMAGE_ORANGE_ORANGE, DAMAGE_ORANGE_GREEN)
+		_:
+			_apply_damage_palette_colors(DAMAGE_BLUE_BROWN, DAMAGE_BLUE_ORANGE, DAMAGE_BLUE_GREEN)
+
+
+func _apply_damage_palette_colors(brown_color: Color, orange_color: Color, green_color: Color) -> void:
+	damage_palette_material.set_shader_parameter("brown_color", brown_color)
+	damage_palette_material.set_shader_parameter("orange_color", orange_color)
+	damage_palette_material.set_shader_parameter("green_color", green_color)
 
 
 func _apply_enemy_contact_damage() -> void:
