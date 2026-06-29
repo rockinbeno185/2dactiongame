@@ -9,10 +9,20 @@ extends CanvasLayer
 @export var rupee_counter_position := Vector2(96.0, 24.0)
 @export var key_counter_position := Vector2(96.0, 40.0)
 @export var bomb_counter_position := Vector2(96.0, 48.0)
+@export var minimap_origin := Vector2(16.0, 24.0)
+@export var compass_blink_interval := 0.45
+@export var start_menu_slide_offset := 176.0
+@export var start_menu_slide_duration := 0.75
+@export var start_menu_panel_x_offset := 0.0
 
 const HUD_SWORD_TEXTURE := preload("res://assets/placeholders/hud_sword.png")
 const HEARTS_TEXTURE := preload("res://assets/placeholders/hearts_hp.png")
 const NUMBERS_TEXTURE := preload("res://assets/placeholders/hud_numbers.png")
+const MINIMAP_ROOM_TEXTURE := preload("res://assets/placeholders/hud_minimap_room_tiles.png")
+const MINIMAP_MARKERS_TEXTURE := preload("res://assets/placeholders/hud_minimap_markers.png")
+const START_MENU_PANEL_TEXTURE := preload("res://assets/placeholders/hud_start_menu_panel.png")
+const START_MENU_DYNAMIC_TEXTURE := preload("res://assets/placeholders/hud_start_menu_dynamic_placeholders.png")
+const START_MENU_MAP_ROOM_TEXTURE := preload("res://assets/placeholders/hud_start_menu_map_room.png")
 const HEART_EMPTY_RECT := Rect2(1.0, 1.0, 7.0, 8.0)
 const HEART_HALF_RECT := Rect2(10.0, 1.0, 7.0, 8.0)
 const HEART_FULL_RECT := Rect2(19.0, 1.0, 7.0, 8.0)
@@ -21,6 +31,29 @@ const NUMBER_GLYPH_STEP := 9.0
 const NUMBER_GLYPH_Y := 1.0
 const X_GLYPH_INDEX := 0
 const DIGIT_GLYPH_OFFSET := 1
+const MINIMAP_CELL_SIZE := Vector2(8.0, 8.0)
+const MINIMAP_COLUMNS := 8
+const MINIMAP_SPRITE_ROWS := 4
+const MINIMAP_HALF_ROWS := 8
+const MINIMAP_TOP_HALF := 1
+const MINIMAP_BOTTOM_HALF := 2
+const MINIMAP_ROOM_TOP_TILE := 0
+const MINIMAP_ROOM_BOTTOM_TILE := 1
+const MINIMAP_ROOM_BOTH_TILE := 2
+const MINIMAP_CURRENT_MARKER_BASE := 0
+const MINIMAP_COMPASS_RED_BASE := 2
+const MINIMAP_COMPASS_DARK_BASE := 4
+const INVALID_MINIMAP_COORD := Vector2i(-1, -1)
+const SECONDARY_ITEM_NONE := ""
+const SECONDARY_ITEM_BOMB := "bomb"
+const START_MENU_ITEM_RECT := Rect2(0.0, 0.0, 8.0, 16.0)
+const START_MENU_WIDE_ITEM_RECT := Rect2(8.0, 0.0, 16.0, 16.0)
+const START_MENU_MAP_CELL_SIZE := Vector2(8.0, 8.0)
+const START_MENU_MAP_ORIGIN := Vector2(128.0, 103.0)
+const START_MENU_USE_B_ITEM_POSITION := Vector2(68.0, 55.0)
+const START_MENU_INVENTORY_BOMB_POSITION := Vector2(132.0, 55.0)
+const START_MENU_MAP_ICON_POSITION := Vector2(48.0, 119.0)
+const START_MENU_COMPASS_ICON_POSITION := Vector2(44.0, 159.0)
 
 var dynamic_sprites: Array[CanvasItem] = []
 var heart_sprites: Array[Sprite2D] = []
@@ -28,6 +61,30 @@ var level_digit_sprite: Sprite2D
 var rupee_counter_sprites: Array[Sprite2D] = []
 var key_counter_sprites: Array[Sprite2D] = []
 var bomb_counter_sprites: Array[Sprite2D] = []
+var gameplay_item_slot_sprites: Array[CanvasItem] = []
+var minimap_cell_sprites := {}
+var minimap_cell_masks := {}
+var minimap_room_half_coords: Array[Vector2i] = []
+var current_minimap_half_coord := INVALID_MINIMAP_COORD
+var current_room_shows_minimap_marker := true
+var triforce_minimap_half_coord := INVALID_MINIMAP_COORD
+var current_marker_sprite: Sprite2D
+var compass_marker_sprite: Sprite2D
+var has_dungeon_map := false
+var has_dungeon_compass := false
+var compass_blink_timer := 0.0
+var compass_marker_is_red := true
+var start_menu_root: Node2D
+var start_menu_panel_sprite: Sprite2D
+var start_menu_use_b_item_sprite: Sprite2D
+var start_menu_inventory_bomb_sprite: Sprite2D
+var start_menu_map_icon_sprite: Sprite2D
+var start_menu_compass_icon_sprite: Sprite2D
+var start_menu_map_sprites := {}
+var start_menu_is_open := false
+var start_menu_is_animating := false
+var start_menu_hides_gameplay_item_slots := false
+var selected_secondary_item := SECONDARY_ITEM_NONE
 var dynamic_hud_visible := true
 var last_health_halves := 6
 var last_max_health_halves := 6
@@ -37,7 +94,10 @@ var last_keys := 0
 
 
 func _ready() -> void:
+	offset = Vector2.ZERO
+	_create_start_menu_sprites()
 	_create_sword_sprite()
+	_create_minimap_sprites()
 	level_digit_sprite = _create_number_sprite("LevelNumber", level_digit_position)
 	rupee_counter_sprites = _create_counter_sprites("Rupees", rupee_counter_position)
 	key_counter_sprites = _create_counter_sprites("Keys", key_counter_position)
@@ -55,6 +115,19 @@ func _ready() -> void:
 		_on_player_health_changed(6, 6)
 
 
+func _process(delta: float) -> void:
+	if not has_dungeon_compass:
+		return
+
+	compass_blink_timer += delta
+	if compass_blink_timer < compass_blink_interval:
+		return
+
+	compass_blink_timer = 0.0
+	compass_marker_is_red = not compass_marker_is_red
+	_update_minimap_visibility()
+
+
 func set_dynamic_visible(is_visible: bool) -> void:
 	dynamic_hud_visible = is_visible
 	for item in dynamic_sprites:
@@ -63,6 +136,145 @@ func set_dynamic_visible(is_visible: bool) -> void:
 	_update_level_number(level_number)
 	_on_inventory_counters_changed(last_rupees, last_bombs, last_keys)
 	_on_player_health_changed(last_health_halves, last_max_health_halves)
+	_update_minimap_visibility()
+	_update_start_menu_visibility()
+	_update_gameplay_item_slot_visibility()
+
+
+func open_start_menu() -> void:
+	if start_menu_is_open or start_menu_is_animating:
+		return
+
+	start_menu_is_animating = true
+	_set_gameplay_item_slots_hidden_for_start_menu(true)
+	await _tween_menu_offset(start_menu_slide_offset)
+	start_menu_is_open = true
+	start_menu_is_animating = false
+
+
+func close_start_menu() -> void:
+	if not start_menu_is_open or start_menu_is_animating:
+		return
+
+	start_menu_is_animating = true
+	await _tween_menu_offset(0.0)
+	start_menu_is_open = false
+	_set_gameplay_item_slots_hidden_for_start_menu(false)
+	start_menu_is_animating = false
+
+
+func is_start_menu_open() -> bool:
+	return start_menu_is_open
+
+
+func is_start_menu_animating() -> bool:
+	return start_menu_is_animating
+
+
+func move_start_menu_selection(direction: int) -> void:
+	var available_items := _get_available_secondary_items()
+	if available_items.is_empty():
+		_set_selected_secondary_item(SECONDARY_ITEM_NONE)
+		return
+
+	var current_index := available_items.find(selected_secondary_item)
+	if current_index < 0:
+		current_index = 0
+	else:
+		current_index = posmod(current_index + direction, available_items.size())
+
+	_set_selected_secondary_item(available_items[current_index])
+	_update_start_menu_visibility()
+
+
+func set_minimap_rooms(room_half_coords: Array[Vector2i], triforce_half_coord: Vector2i) -> void:
+	minimap_room_half_coords.clear()
+	for room_half_coord in room_half_coords:
+		if _is_valid_minimap_half_coord(room_half_coord) and not minimap_room_half_coords.has(room_half_coord):
+			minimap_room_half_coords.append(room_half_coord)
+
+	triforce_minimap_half_coord = triforce_half_coord
+	_refresh_minimap_room_cells()
+	_update_minimap_visibility()
+
+
+func set_current_minimap_room(room_half_coord: Vector2i, should_show_marker: bool) -> void:
+	current_minimap_half_coord = room_half_coord
+	current_room_shows_minimap_marker = should_show_marker
+	_update_minimap_visibility()
+
+
+func _create_start_menu_sprites() -> void:
+	start_menu_root = Node2D.new()
+	start_menu_root.name = "StartMenu"
+	start_menu_root.position = Vector2(start_menu_panel_x_offset, -start_menu_slide_offset)
+	start_menu_root.z_index = 90
+	add_child(start_menu_root)
+
+	start_menu_panel_sprite = Sprite2D.new()
+	start_menu_panel_sprite.name = "StartMenuPanel"
+	start_menu_panel_sprite.texture = START_MENU_PANEL_TEXTURE
+	start_menu_panel_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	start_menu_panel_sprite.centered = false
+	start_menu_root.add_child(start_menu_panel_sprite)
+
+	start_menu_use_b_item_sprite = _create_start_menu_placeholder_sprite(
+		"StartMenuUseBItem",
+		START_MENU_USE_B_ITEM_POSITION,
+		START_MENU_ITEM_RECT
+	)
+	start_menu_inventory_bomb_sprite = _create_start_menu_placeholder_sprite(
+		"StartMenuInventoryBomb",
+		START_MENU_INVENTORY_BOMB_POSITION,
+		START_MENU_ITEM_RECT
+	)
+	start_menu_map_icon_sprite = _create_start_menu_placeholder_sprite(
+		"StartMenuMapIcon",
+		START_MENU_MAP_ICON_POSITION,
+		START_MENU_ITEM_RECT
+	)
+	start_menu_compass_icon_sprite = _create_start_menu_placeholder_sprite(
+		"StartMenuCompassIcon",
+		START_MENU_COMPASS_ICON_POSITION,
+		START_MENU_WIDE_ITEM_RECT
+	)
+	_create_start_menu_map_sprites()
+	_update_start_menu_visibility()
+
+
+func _create_start_menu_placeholder_sprite(
+	sprite_name: String,
+	sprite_position: Vector2,
+	sprite_region: Rect2
+) -> Sprite2D:
+	var placeholder_sprite := Sprite2D.new()
+	placeholder_sprite.name = sprite_name
+	placeholder_sprite.texture = START_MENU_DYNAMIC_TEXTURE
+	placeholder_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	placeholder_sprite.centered = false
+	placeholder_sprite.region_enabled = true
+	placeholder_sprite.region_rect = sprite_region
+	placeholder_sprite.position = sprite_position
+	placeholder_sprite.z_index = 1
+	placeholder_sprite.visible = false
+	start_menu_root.add_child(placeholder_sprite)
+	return placeholder_sprite
+
+
+func _create_start_menu_map_sprites() -> void:
+	for row in range(MINIMAP_HALF_ROWS):
+		for column in range(MINIMAP_COLUMNS):
+			var map_coord := Vector2i(column, row)
+			var map_sprite := Sprite2D.new()
+			map_sprite.name = "StartMenuMapCell" + str(column) + "_" + str(row)
+			map_sprite.texture = START_MENU_MAP_ROOM_TEXTURE
+			map_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			map_sprite.centered = false
+			map_sprite.position = START_MENU_MAP_ORIGIN + Vector2(column, row) * START_MENU_MAP_CELL_SIZE
+			map_sprite.z_index = 1
+			map_sprite.visible = false
+			start_menu_root.add_child(map_sprite)
+			start_menu_map_sprites[map_coord] = map_sprite
 
 
 func _create_sword_sprite() -> void:
@@ -75,6 +287,42 @@ func _create_sword_sprite() -> void:
 	sword_sprite.z_index = 110
 	add_child(sword_sprite)
 	dynamic_sprites.append(sword_sprite)
+	gameplay_item_slot_sprites.append(sword_sprite)
+
+
+func _create_minimap_sprites() -> void:
+	for sprite_row in range(MINIMAP_SPRITE_ROWS):
+		for column in range(MINIMAP_COLUMNS):
+			var map_cell := Vector2i(column, sprite_row)
+			var cell_sprite := Sprite2D.new()
+			cell_sprite.name = "MinimapCell" + str(column) + "_" + str(sprite_row)
+			cell_sprite.texture = MINIMAP_ROOM_TEXTURE
+			cell_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			cell_sprite.centered = false
+			cell_sprite.region_enabled = true
+			cell_sprite.position = minimap_origin + Vector2(column, sprite_row) * MINIMAP_CELL_SIZE
+			cell_sprite.z_index = 111
+			cell_sprite.visible = false
+			add_child(cell_sprite)
+			dynamic_sprites.append(cell_sprite)
+			minimap_cell_sprites[map_cell] = cell_sprite
+
+	current_marker_sprite = _create_minimap_marker_sprite("CurrentRoomMarker")
+	compass_marker_sprite = _create_minimap_marker_sprite("CompassTriforceMarker")
+
+
+func _create_minimap_marker_sprite(sprite_name: String) -> Sprite2D:
+	var marker_sprite := Sprite2D.new()
+	marker_sprite.name = sprite_name
+	marker_sprite.texture = MINIMAP_MARKERS_TEXTURE
+	marker_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	marker_sprite.centered = false
+	marker_sprite.region_enabled = true
+	marker_sprite.z_index = 112
+	marker_sprite.visible = false
+	add_child(marker_sprite)
+	dynamic_sprites.append(marker_sprite)
+	return marker_sprite
 
 
 func _create_counter_sprites(counter_name: String, counter_position: Vector2) -> Array[Sprite2D]:
@@ -111,12 +359,21 @@ func _connect_inventory_state() -> void:
 	var inventory := get_node("/root/InventoryState")
 	if inventory.has_signal("counters_changed"):
 		inventory.counters_changed.connect(_on_inventory_counters_changed)
+	if inventory.has_signal("dungeon_items_changed"):
+		inventory.dungeon_items_changed.connect(_on_dungeon_items_changed)
+	if inventory.has_signal("secondary_item_changed"):
+		inventory.secondary_item_changed.connect(_on_secondary_item_changed)
 
 	_on_inventory_counters_changed(
 		int(inventory.call("get_rupees")),
 		int(inventory.call("get_bombs")),
 		int(inventory.call("get_keys"))
 	)
+	_on_dungeon_items_changed(
+		bool(inventory.call("get_has_dungeon_map")),
+		bool(inventory.call("get_has_dungeon_compass"))
+	)
+	_on_secondary_item_changed(str(inventory.call("get_selected_secondary_item")))
 
 
 func _on_inventory_counters_changed(rupees: int, bombs: int, keys: int) -> void:
@@ -126,6 +383,23 @@ func _on_inventory_counters_changed(rupees: int, bombs: int, keys: int) -> void:
 	_update_counter(rupee_counter_sprites, rupees)
 	_update_counter(bomb_counter_sprites, bombs)
 	_update_counter(key_counter_sprites, keys)
+	_validate_secondary_item_selection()
+	_update_start_menu_visibility()
+
+
+func _on_dungeon_items_changed(new_has_map: bool, new_has_compass: bool) -> void:
+	has_dungeon_map = new_has_map
+	has_dungeon_compass = new_has_compass
+	compass_blink_timer = 0.0
+	compass_marker_is_red = true
+	_update_minimap_visibility()
+	_update_start_menu_visibility()
+
+
+func _on_secondary_item_changed(item_id: String) -> void:
+	selected_secondary_item = item_id
+	_validate_secondary_item_selection()
+	_update_start_menu_visibility()
 
 
 func _update_level_number(level: int) -> void:
@@ -158,6 +432,161 @@ func _set_number_sprite_glyph(number_sprite: Sprite2D, glyph_index: int) -> void
 		Vector2(1.0 + glyph_index * NUMBER_GLYPH_STEP, NUMBER_GLYPH_Y),
 		NUMBER_GLYPH_SIZE
 	)
+
+
+func _refresh_minimap_room_cells() -> void:
+	minimap_cell_masks.clear()
+	for room_half_coord in minimap_room_half_coords:
+		var map_cell := _get_minimap_sprite_cell(room_half_coord)
+		var mask := int(minimap_cell_masks.get(map_cell, 0))
+		if room_half_coord.y % 2 == 0:
+			mask |= MINIMAP_TOP_HALF
+		else:
+			mask |= MINIMAP_BOTTOM_HALF
+		minimap_cell_masks[map_cell] = mask
+
+	for map_cell in minimap_cell_sprites.keys():
+		var cell_sprite := minimap_cell_sprites[map_cell] as Sprite2D
+		var cell_mask := int(minimap_cell_masks.get(map_cell, 0))
+		if cell_mask == 0:
+			cell_sprite.visible = false
+			continue
+
+		cell_sprite.region_rect = Rect2(Vector2(_get_minimap_room_tile_index(cell_mask) * 8.0, 0.0), MINIMAP_CELL_SIZE)
+
+
+func _update_minimap_visibility() -> void:
+	for map_cell in minimap_cell_sprites.keys():
+		var cell_sprite := minimap_cell_sprites[map_cell] as Sprite2D
+		cell_sprite.visible = dynamic_hud_visible and has_dungeon_map and minimap_cell_masks.has(map_cell)
+
+	_update_minimap_marker(
+		current_marker_sprite,
+		current_minimap_half_coord,
+		MINIMAP_CURRENT_MARKER_BASE,
+		dynamic_hud_visible
+			and current_room_shows_minimap_marker
+			and _is_valid_minimap_half_coord(current_minimap_half_coord)
+	)
+
+	var compass_marker_base := MINIMAP_COMPASS_RED_BASE if compass_marker_is_red else MINIMAP_COMPASS_DARK_BASE
+	_update_minimap_marker(
+		compass_marker_sprite,
+		triforce_minimap_half_coord,
+		compass_marker_base,
+		dynamic_hud_visible
+			and has_dungeon_compass
+			and _is_valid_minimap_half_coord(triforce_minimap_half_coord)
+	)
+
+
+func _update_minimap_marker(
+	marker_sprite: Sprite2D,
+	room_half_coord: Vector2i,
+	marker_base_index: int,
+	should_show: bool
+) -> void:
+	if marker_sprite == null:
+		return
+
+	marker_sprite.visible = should_show
+	if not should_show:
+		return
+
+	marker_sprite.position = minimap_origin + Vector2(room_half_coord.x, int(room_half_coord.y / 2)) * MINIMAP_CELL_SIZE
+	marker_sprite.region_rect = Rect2(
+		Vector2((marker_base_index + room_half_coord.y % 2) * 8.0, 0.0),
+		MINIMAP_CELL_SIZE
+	)
+
+
+func _get_minimap_sprite_cell(room_half_coord: Vector2i) -> Vector2i:
+	return Vector2i(room_half_coord.x, int(room_half_coord.y / 2))
+
+
+func _get_minimap_room_tile_index(cell_mask: int) -> int:
+	if cell_mask == (MINIMAP_TOP_HALF | MINIMAP_BOTTOM_HALF):
+		return MINIMAP_ROOM_BOTH_TILE
+	if cell_mask == MINIMAP_BOTTOM_HALF:
+		return MINIMAP_ROOM_BOTTOM_TILE
+
+	return MINIMAP_ROOM_TOP_TILE
+
+
+func _is_valid_minimap_half_coord(room_half_coord: Vector2i) -> bool:
+	return (
+		room_half_coord.x >= 0
+		and room_half_coord.x < MINIMAP_COLUMNS
+		and room_half_coord.y >= 0
+		and room_half_coord.y < MINIMAP_HALF_ROWS
+	)
+
+
+func _update_start_menu_visibility() -> void:
+	if start_menu_root == null:
+		return
+
+	var has_bomb_item := _get_available_secondary_items().has(SECONDARY_ITEM_BOMB)
+	start_menu_inventory_bomb_sprite.visible = dynamic_hud_visible and has_bomb_item
+	start_menu_use_b_item_sprite.visible = dynamic_hud_visible and selected_secondary_item == SECONDARY_ITEM_BOMB and has_bomb_item
+	start_menu_map_icon_sprite.visible = dynamic_hud_visible and has_dungeon_map
+	start_menu_compass_icon_sprite.visible = dynamic_hud_visible and has_dungeon_compass
+
+	for map_coord in start_menu_map_sprites.keys():
+		var map_sprite := start_menu_map_sprites[map_coord] as Sprite2D
+		map_sprite.visible = dynamic_hud_visible and has_dungeon_map and minimap_room_half_coords.has(map_coord)
+
+
+func _set_gameplay_item_slots_hidden_for_start_menu(should_hide: bool) -> void:
+	start_menu_hides_gameplay_item_slots = should_hide
+	_update_gameplay_item_slot_visibility()
+
+
+func _update_gameplay_item_slot_visibility() -> void:
+	for slot_sprite in gameplay_item_slot_sprites:
+		if slot_sprite != null:
+			slot_sprite.visible = dynamic_hud_visible and not start_menu_hides_gameplay_item_slots
+
+
+func _get_available_secondary_items() -> Array[String]:
+	var available_items: Array[String] = []
+	if last_bombs > 0:
+		available_items.append(SECONDARY_ITEM_BOMB)
+
+	return available_items
+
+
+func _validate_secondary_item_selection() -> void:
+	var available_items := _get_available_secondary_items()
+	if available_items.is_empty():
+		_set_selected_secondary_item(SECONDARY_ITEM_NONE)
+		return
+
+	if not available_items.has(selected_secondary_item):
+		_set_selected_secondary_item(available_items[0])
+
+
+func _set_selected_secondary_item(item_id: String) -> void:
+	if selected_secondary_item == item_id:
+		return
+
+	selected_secondary_item = item_id
+	if has_node("/root/InventoryState"):
+		var inventory := get_node("/root/InventoryState")
+		if inventory.has_method("set_selected_secondary_item"):
+			inventory.call("set_selected_secondary_item", item_id)
+
+
+func _tween_menu_offset(target_y: float) -> void:
+	if start_menu_slide_duration <= 0.0:
+		offset = Vector2(0.0, target_y)
+		return
+
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_LINEAR)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, "offset", Vector2(0.0, target_y), start_menu_slide_duration)
+	await tween.finished
 
 
 func _on_player_health_changed(current_halves: int, max_halves: int) -> void:

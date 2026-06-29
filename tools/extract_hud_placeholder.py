@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -24,10 +24,6 @@ def main() -> None:
 	_draw_digit_one(hud, 58, 8)
 	hud.alpha_composite(dungeon_map, (24, 20))
 	hud.alpha_composite(items_and_life, (84, 20))
-
-	# Temporary room marker until the minimap becomes data-driven.
-	draw = ImageDraw.Draw(hud)
-	draw.rectangle((37, 35, 44, 42), fill=(255, 120, 120, 255))
 
 	HUD_IMAGE.parent.mkdir(parents=True, exist_ok=True)
 	hud.save(HUD_IMAGE)

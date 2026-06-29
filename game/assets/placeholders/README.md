@@ -16,3 +16,8 @@ Current local player placeholders:
 - `hud_sword.png` - temporary equipped sword HUD icon.
 - `hearts_hp.png` - temporary empty/half/full heart HUD sprite sheet.
 - `hud_numbers.png` - temporary HUD counter digit sprite sheet.
+- `hud_minimap_room_tiles.png` - temporary 8 x 8 dungeon minimap room sprites.
+- `hud_minimap_markers.png` - temporary 8 x 8 current-room and compass marker sprites.
+- `hud_start_menu_panel.png` - temporary dungeon start-menu panel.
+- `hud_start_menu_dynamic_placeholders.png` - temporary start-menu item/map/compass placeholder sprites.
+- `hud_start_menu_map_room.png` - temporary large start-menu dungeon-map room sprite.

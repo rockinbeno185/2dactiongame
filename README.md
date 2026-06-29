@@ -56,6 +56,8 @@ The local workspace currently contains a first-room walking prototype:
 - Native Godot TileMap patterns can be used for reusable room chunks such as doors, with separate ground and overhead patterns.
 - A static `256 x 64` placeholder HUD strip.
 - The live HUD is kept in a `CanvasLayer` named `HudLayer`, separate from the `World` room layout.
+- The dungeon minimap HUD is data-driven: current room is always marked in top-down rooms, the map item reveals room blocks, and the compass item reveals the blinking triforce-room marker.
+- The dungeon start menu slides down from behind the normal HUD, pauses gameplay while open, and currently supports a dynamic bomb secondary-item placeholder plus map/compass-gated dungeon map placeholders.
 - A sprite-based placeholder hero using arrow keys or WASD.
 - Four-direction movement for the current first-room feel test.
 - TileMap-driven collision from the ground layer: floor/passage atlas tiles are walkable, while walls, statues, and borders block movement.
@@ -64,3 +66,5 @@ The local workspace currently contains a first-room walking prototype:
 - A first Keese enemy prototype appears after room scrolling, rests, and flies in sharp zigzags while ignoring TileMap collision.
 - The player can swing a placeholder sword, defeat Keese, fire a full-health sword beam, take contact damage, recoil away from the hit source, and flash through damage palettes during the brief invincibility window.
 - No death screen, respawn flow, pickups, or item-use systems yet.
+- No pickup objects for the map or compass yet; their HUD flags are currently script-controlled through `InventoryState`.
+- No pickup object for the bomb secondary item yet; the start menu currently treats a positive bomb count as bomb availability.

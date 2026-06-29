@@ -94,6 +94,7 @@ var damage_knockback_speed := 0.0
 var damage_palette_time := 0.0
 var damage_palette_phase := -1
 var damage_palette_material: ShaderMaterial
+var menu_paused := false
 
 
 func _ready() -> void:
@@ -107,6 +108,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if menu_paused:
+		velocity = Vector2.ZERO
+		return
+
 	var attack_pressed := is_attack_button_pressed()
 
 	_update_contact_damage_cooldown(delta)
@@ -138,6 +143,13 @@ func set_controls_enabled(is_enabled: bool) -> void:
 	if controls_enabled:
 		scripted_input = Vector2.ZERO
 	else:
+		velocity = Vector2.ZERO
+		_cancel_attack()
+
+
+func set_menu_paused(is_paused: bool) -> void:
+	menu_paused = is_paused
+	if menu_paused:
 		velocity = Vector2.ZERO
 		_cancel_attack()
 

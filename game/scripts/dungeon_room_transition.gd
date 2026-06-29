@@ -19,6 +19,28 @@ const ROOM_GRID_TOLERANCE := 0.5
 const DUNGEON_ENTRY_START := Vector2(128.0, HUD_HEIGHT + ROOM_HEIGHT + VERTICAL_EXIT_TRIGGER_MARGIN)
 const DUNGEON_ENTRY_END := Vector2(128.0, 212.0)
 const ROOM_ENEMY_GROUP := "room_enemy"
+const MINIMAP_COLUMN_OFFSET := 3
+const MINIMAP_HALF_ROW_OFFSET := 5
+const MINIMAP_COLUMNS := 8
+const MINIMAP_HALF_ROWS := 8
+const SIDESCROLLER_ROOM_NAME := "sidescroller"
+const TRIFORCE_ROOM_NAME := "triforce"
+const START_MENU_KEYS := [
+	KEY_ENTER,
+	KEY_TAB,
+]
+const START_MENU_PREVIOUS_KEYS := [
+	KEY_LEFT,
+	KEY_A,
+	KEY_UP,
+	KEY_W,
+]
+const START_MENU_NEXT_KEYS := [
+	KEY_RIGHT,
+	KEY_D,
+	KEY_DOWN,
+	KEY_S,
+]
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
@@ -45,11 +67,16 @@ var current_room_y := START_ROOM.y
 var transitioning := false
 var transition_entry_y := DOOR_CENTER_Y
 var available_room_coords := {}
+var start_menu_active := false
+var start_menu_animating := false
+var menu_paused_process_nodes := {}
 
 
 func _ready() -> void:
 	_remove_embedded_scene_helpers()
 	_refresh_available_room_coords()
+	_configure_hud_minimap()
+	_sync_hud_minimap_current_room()
 	_hide_all_room_enemies()
 	world.position = Vector2.ZERO
 	player.position = DUNGEON_ENTRY_END
@@ -65,8 +92,31 @@ func _ready() -> void:
 		_reveal_current_room_enemies()
 
 
+func _input(event: InputEvent) -> void:
+	var key_event := event as InputEventKey
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return
+
+	if _keycode_is_in_list(key_event.keycode, START_MENU_KEYS):
+		_toggle_start_menu()
+		get_viewport().set_input_as_handled()
+		return
+
+	if not start_menu_active or start_menu_animating:
+		return
+
+	if _keycode_is_in_list(key_event.keycode, START_MENU_PREVIOUS_KEYS):
+		_move_start_menu_selection(-1)
+		get_viewport().set_input_as_handled()
+	elif _keycode_is_in_list(key_event.keycode, START_MENU_NEXT_KEYS):
+		_move_start_menu_selection(1)
+		get_viewport().set_input_as_handled()
+
+
 func _physics_process(_delta: float) -> void:
 	if transitioning:
+		return
+	if start_menu_active:
 		return
 
 	if _player_is_attack_locked() or _player_attack_button_pressed():
@@ -224,6 +274,7 @@ func _run_room_transition(direction: Vector2i) -> void:
 
 	player.position = entry_position
 	player.visible = true
+	_sync_hud_minimap_current_room()
 
 	player.set_scripted_walk_direction(Vector2.ZERO)
 	player.set_controls_enabled(true)
@@ -253,6 +304,150 @@ func _set_hud_visible(is_visible: bool) -> void:
 func _set_hud_dynamic_visible(is_visible: bool) -> void:
 	if hud_layer != null and hud_layer.has_method("set_dynamic_visible"):
 		hud_layer.set_dynamic_visible(is_visible)
+
+
+func _toggle_start_menu() -> void:
+	if start_menu_animating:
+		return
+	if transitioning and not start_menu_active:
+		return
+
+	start_menu_animating = true
+	if start_menu_active:
+		await _close_start_menu()
+	else:
+		await _open_start_menu()
+	start_menu_animating = false
+
+
+func _open_start_menu() -> void:
+	start_menu_active = true
+	_set_gameplay_menu_paused(true)
+	if hud_layer != null and hud_layer.has_method("open_start_menu"):
+		await hud_layer.open_start_menu()
+
+
+func _close_start_menu() -> void:
+	if hud_layer != null and hud_layer.has_method("close_start_menu"):
+		await hud_layer.close_start_menu()
+	_set_gameplay_menu_paused(false)
+	start_menu_active = false
+
+
+func _move_start_menu_selection(direction: int) -> void:
+	if hud_layer != null and hud_layer.has_method("move_start_menu_selection"):
+		hud_layer.move_start_menu_selection(direction)
+
+
+func _set_gameplay_menu_paused(is_paused: bool) -> void:
+	if player.has_method("set_menu_paused"):
+		player.set_menu_paused(is_paused)
+	if player.has_method("set_controls_enabled"):
+		player.set_controls_enabled(not is_paused)
+
+	_set_process_groups_menu_paused(is_paused)
+
+
+func _set_process_groups_menu_paused(is_paused: bool) -> void:
+	if is_paused:
+		menu_paused_process_nodes.clear()
+		for group_name in [
+			ROOM_ENEMY_GROUP,
+			"player_sword_beam",
+		]:
+			for node in get_tree().get_nodes_in_group(group_name):
+				if not node is Node:
+					continue
+
+				menu_paused_process_nodes[node] = [
+					node.is_processing(),
+					node.is_physics_processing(),
+				]
+				node.set_process(false)
+				node.set_physics_process(false)
+		return
+
+	for node in menu_paused_process_nodes.keys():
+		if not is_instance_valid(node):
+			continue
+
+		var process_state: Array = menu_paused_process_nodes[node]
+		node.set_process(bool(process_state[0]))
+		node.set_physics_process(bool(process_state[1]))
+
+	menu_paused_process_nodes.clear()
+
+
+func _keycode_is_in_list(keycode: Key, key_list: Array) -> bool:
+	for listed_keycode in key_list:
+		if keycode == listed_keycode:
+			return true
+
+	return false
+
+
+func _configure_hud_minimap() -> void:
+	if hud_layer == null or not hud_layer.has_method("set_minimap_rooms"):
+		return
+
+	var room_half_coords: Array[Vector2i] = []
+	var triforce_half_coord := Vector2i(-1, -1)
+
+	for room_coords_variant in available_room_coords.keys():
+		var room_coords: Vector2i = room_coords_variant
+		var room_node := available_room_coords[room_coords] as Node
+		if room_node == null or _room_is_sidescroller(room_node):
+			continue
+
+		var room_half_coord := _get_minimap_half_coord(room_coords)
+		if not _is_minimap_half_coord_in_bounds(room_half_coord):
+			continue
+
+		room_half_coords.append(room_half_coord)
+		if _room_name_contains(room_node, TRIFORCE_ROOM_NAME):
+			triforce_half_coord = room_half_coord
+
+	hud_layer.call("set_minimap_rooms", room_half_coords, triforce_half_coord)
+
+
+func _sync_hud_minimap_current_room() -> void:
+	if hud_layer == null or not hud_layer.has_method("set_current_minimap_room"):
+		return
+
+	var current_room_coords := Vector2i(current_room_x, current_room_y)
+	var room_half_coord := _get_minimap_half_coord(current_room_coords)
+	var current_room := _get_current_room_node()
+	var should_show_marker := (
+		current_room != null
+		and not _room_is_sidescroller(current_room)
+		and _is_minimap_half_coord_in_bounds(room_half_coord)
+	)
+	hud_layer.call("set_current_minimap_room", room_half_coord, should_show_marker)
+
+
+func _get_minimap_half_coord(room_coords: Vector2i) -> Vector2i:
+	return Vector2i(room_coords.x + MINIMAP_COLUMN_OFFSET, room_coords.y + MINIMAP_HALF_ROW_OFFSET)
+
+
+func _is_minimap_half_coord_in_bounds(room_half_coord: Vector2i) -> bool:
+	return (
+		room_half_coord.x >= 0
+		and room_half_coord.x < MINIMAP_COLUMNS
+		and room_half_coord.y >= 0
+		and room_half_coord.y < MINIMAP_HALF_ROWS
+	)
+
+
+func _room_is_sidescroller(room_node: Node) -> bool:
+	return _room_name_contains(room_node, SIDESCROLLER_ROOM_NAME)
+
+
+func _room_name_contains(room_node: Node, needle: String) -> bool:
+	var searchable_name := room_node.name.to_lower()
+	if room_node.scene_file_path != "":
+		searchable_name += " " + room_node.scene_file_path.to_lower()
+
+	return searchable_name.contains(needle)
 
 
 func _set_intro_wipe_visible(is_visible: bool) -> void:
