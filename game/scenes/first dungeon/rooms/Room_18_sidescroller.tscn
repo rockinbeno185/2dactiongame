@@ -3,6 +3,7 @@
 [ext_resource type="TileSet" uid="uid://wdhnjy3axcw0" path="res://tilesets/dungeon_tileset_8x8.tres" id="1_3hw3r"]
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_sjyjq"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/bow_pickup.tscn" id="3_bow_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/keese.tscn" id="4_fabb0"]
 
 [node name="Room18_sidescroller" type="Node2D" unique_id=57402217]
 
@@ -22,7 +23,22 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAAAAAAAAAEAAUAAAABAAAAAAAEAAUAAAABAAEAAAAEAAUAAAACAAEAAAAEAAUAAAADAAEAAAAEAAUAAAAEAAEAAAAEAAUAAAAFAAEAAAAEAAUAAAAGAAEAAAAEAAUAAAAHAAEAAAAEAAUAAAAIAAEAAAAEAAUAAAAJAAEAAAAEAAUAAAAKAAEAAAAEAAUAAAALAAEAAAAEAAUAAAAMAAEAAAAEAAUAAAANAAEAAAAEAAUAAAAOAAEAAAAEAAUAAAAPAAEAAAAEAAUAAAAQAAEAAAAEAAUAAAARAAEAAAAEAAUAAAASAAEAAAAEAAUAAAATAAEAAAAEAAUAAAAUAAEAAAAEAAUAAAAVAAEAAAAEAAUAAAAWAAEAAAAEAAUAAAAXAAEAAAAEAAUAAAAYAAEAAAAEAAUAAAAZAAEAAAAEAAUAAAAaAAEAAAAEAAUAAAAbAAEAAAAEAAUAAAAcAAEAAAAEAAUAAAAdAAEAAAAEAAUAAAAeAAEAAAAEAAUAAAAfAAEAAAAEAAUAAAAfAAAAAAAEAAUAAAAeAAAAAAAEAAUAAAAdAAAAAAAEAAUAAAAcAAAAAAAEAAUAAAAbAAAAAAAEAAUAAAAaAAAAAAAEAAUAAAAZAAAAAAAEAAUAAAAYAAAAAAAEAAUAAAAXAAAAAAAEAAUAAAAWAAAAAAAEAAUAAAAVAAAAAAAEAAUAAAAUAAAAAAAEAAUAAAATAAAAAAAEAAUAAAASAAAAAAAEAAUAAAARAAAAAAAEAAUAAAAQAAAAAAAEAAUAAAAPAAAAAAAEAAUAAAAOAAAAAAAEAAUAAAANAAAAAAAEAAUAAAAMAAAAAAAEAAUAAAALAAAAAAAEAAUAAAAKAAAAAAAEAAUAAAAJAAAAAAAEAAUAAAAIAAAAAAAEAAUAAAAHAAAAAAAEAAUAAAAGAAAAAAAEAAUAAAAFAAAAAAAEAAUAAAAEAAAAAAAEAAUAAAADAAAAAAAEAAUAAAACAAAAAAAEAAUAAAAAAAEAAAAEAAUAAAA=")
 tile_set = ExtResource("1_3hw3r")
 
-[node name="Pickups" type="Node2D" parent="Room"]
+[node name="Pickups" type="Node2D" parent="Room" unique_id=1265562098]
 
-[node name="BowPickup" parent="Room/Pickups" instance=ExtResource("3_bow_pickup")]
+[node name="BowPickup" parent="Room/Pickups" unique_id=181411261 instance=ExtResource("3_bow_pickup")]
 position = Vector2(136, 88)
+
+[node name="Enemies" type="Node2D" parent="Room" unique_id=572763150]
+z_index = 11
+
+[node name="KeeseTest" parent="Room/Enemies" unique_id=1172927203 instance=ExtResource("4_fabb0")]
+position = Vector2(40, 104)
+
+[node name="KeeseTest2" parent="Room/Enemies" unique_id=193569445 instance=ExtResource("4_fabb0")]
+position = Vector2(104, 104)
+
+[node name="KeeseTest3" parent="Room/Enemies" unique_id=2101573547 instance=ExtResource("4_fabb0")]
+position = Vector2(154, 104)
+
+[node name="KeeseTest4" parent="Room/Enemies" unique_id=513351233 instance=ExtResource("4_fabb0")]
+position = Vector2(216, 104)

@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_w83jv"]
 [ext_resource type="PackedScene" uid="uid://b6yb27xpjm1xm" path="res://scenes/blockers/east_key_door.tscn" id="3_east_door"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/push_block.tscn" id="4_push_block"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/blade_trap.tscn" id="5_blade_trap"]
+[ext_resource type="PackedScene" uid="uid://dx85q46arucu2" path="res://scenes/enemies/blade_trap.tscn" id="5_blade_trap"]
 
 [node name="Room17" type="Node2D" unique_id=57402217]
 
@@ -34,6 +34,15 @@ blocker_id = "room_16_west_key_door"
 
 [node name="BladeTrap" parent="Room/Enemies" unique_id=1676285114 instance=ExtResource("5_blade_trap")]
 position = Vector2(40, 40)
+
+[node name="BladeTrap2" parent="Room/Enemies" unique_id=1345968534 instance=ExtResource("5_blade_trap")]
+position = Vector2(216, 136)
+
+[node name="BladeTrap3" parent="Room/Enemies" unique_id=1247484640 instance=ExtResource("5_blade_trap")]
+position = Vector2(216, 40)
+
+[node name="BladeTrap4" parent="Room/Enemies" unique_id=1028857163 instance=ExtResource("5_blade_trap")]
+position = Vector2(40, 136)
 
 [node name="Interactables" type="Node2D" parent="Room" unique_id=1487373266]
 

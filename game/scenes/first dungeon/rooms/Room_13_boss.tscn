@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_jfmk3"]
 [ext_resource type="Script" path="res://scripts/room_enemy_door_lock.gd" id="3_enemy_lock"]
 [ext_resource type="PackedScene" path="res://scenes/blockers/east_event_door.tscn" id="4_event_door"]
+[ext_resource type="PackedScene" uid="uid://dfeud4l36cs84" path="res://scenes/blockers/south_key_door.tscn" id="5_south_door"]
 
 [node name="Room13_boss" type="Node2D" unique_id=57402217]
 script = ExtResource("3_enemy_lock")
@@ -34,6 +35,10 @@ tile_set = ExtResource("1_anb4g")
 position = Vector2(224, 80)
 blocker_id = "room_13_boss_east_enemy_lock_door"
 starts_open = false
+
+[node name="LockedSouthDoor" parent="Room/Blockers" instance=ExtResource("5_south_door")]
+position = Vector2(120, 144)
+blocker_id = "room_12_north_key_door"
 
 [node name="Enemies" type="Node2D" parent="Room"]
 z_index = 11
