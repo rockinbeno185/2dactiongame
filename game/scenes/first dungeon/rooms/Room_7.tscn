@@ -2,9 +2,14 @@
 
 [ext_resource type="TileSet" uid="uid://wdhnjy3axcw0" path="res://tilesets/dungeon_tileset_8x8.tres" id="1_w5obr"]
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_kbtw4"]
-[ext_resource type="PackedScene" path="res://scenes/blockers/key_locked_door.tscn" id="3_key_door"]
+[ext_resource type="PackedScene" uid="uid://vllr6kupkq7y" path="res://scenes/blockers/north_key_door.tscn" id="3_key_door"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/keese.tscn" id="4_42qwf"]
+[ext_resource type="PackedScene" path="res://scenes/blockers/east_event_door.tscn" id="5_event_door"]
+[ext_resource type="Script" path="res://scripts/room_enemy_door_lock.gd" id="6_enemy_lock"]
 
 [node name="Room7" type="Node2D" unique_id=57402217]
+script = ExtResource("6_enemy_lock")
+trigger_when_entering_from_north = true
 
 [node name="Room" type="Node2D" parent="." unique_id=1127517488]
 
@@ -22,8 +27,33 @@ texture_filter = 1
 tile_map_data = PackedByteArray("AAAfAAAAAAALAA4AAAAfAAEAAAALAA4AAAAfAAIAAAALAA4AAAAfAAMAAAALAA4AAAAfAAQAAAALAA4AAAAfAAUAAAALAA4AAAAfAAYAAAALAA4AAAAfAAcAAAALAA4AAAAfAAgAAAALAA4AAAAfAAkAAAALAA4AAAAfAAoAAAALAA4AAAAfAAsAAAALAA4AAAAfAAwAAAALAA4AAAAfAA0AAAALAA4AAAAfAA4AAAALAA4AAAAfAA8AAAALAA4AAAAfABAAAAALAA4AAAAfABEAAAALAA4AAAAfABIAAAALAA4AAAAfABMAAAALAA4AAAAfABQAAAALAA4AAAAfABUAAAALAA4AAAAeABUAAAALAA4AAAAdABUAAAALAA4AAAAcABUAAAALAA4AAAAbABUAAAALAA4AAAAaABUAAAALAA4AAAAZABUAAAALAA4AAAAYABUAAAALAA4AAAAXABUAAAALAA4AAAAWABUAAAALAA4AAAAVABUAAAALAA4AAAAUABUAAAALAA4AAAATABUAAAALAA4AAAASABUAAAALAA4AAAANABUAAAALAA4AAAAMABUAAAALAA4AAAALABUAAAALAA4AAAAKABUAAAALAA4AAAAJABUAAAALAA4AAAAIABUAAAALAA4AAAAHABUAAAALAA4AAAAGABUAAAALAA4AAAAFABUAAAALAA4AAAAEABUAAAALAA4AAAADABUAAAALAA4AAAACABUAAAALAA4AAAABABUAAAALAA4AAAAAABUAAAALAA4AAAAAABQAAAALAA4AAAAAABMAAAALAA4AAAAAABIAAAALAA4AAAAAABEAAAALAA4AAAAAABAAAAALAA4AAAAAAA8AAAALAA4AAAAAAAYAAAALAA4AAAAAAAUAAAALAA4AAAAAAAQAAAALAA4AAAAAAAMAAAALAA4AAAAAAAIAAAALAA4AAAAAAAEAAAALAA4AAAAAAAAAAAALAA4AAAABAAAAAAALAA4AAAACAAAAAAALAA4AAAADAAAAAAALAA4AAAAEAAAAAAALAA4AAAAFAAAAAAALAA4AAAAGAAAAAAALAA4AAAAHAAAAAAALAA4AAAAIAAAAAAALAA4AAAAJAAAAAAALAA4AAAAKAAAAAAALAA4AAAALAAAAAAALAA4AAAAMAAAAAAALAA4AAAANAAAAAAALAA4AAAAOAAAAAAALAA4AAAAPAAAAAAALAA4AAAAQAAAAAAALAA4AAAARAAAAAAALAA4AAAASAAAAAAALAA4AAAATAAAAAAALAA4AAAAUAAAAAAALAA4AAAAVAAAAAAALAA4AAAAWAAAAAAALAA4AAAAXAAAAAAALAA4AAAAYAAAAAAALAA4AAAAZAAAAAAALAA4AAAAaAAAAAAALAA4AAAAbAAAAAAALAA4AAAAcAAAAAAALAA4AAAAdAAAAAAALAA4AAAAeAAAAAAALAA4AAAAOAAEAAAAOAAwAAAAPAAEAAAAOAAwAAAAQAAEAAAAOAAwAAAARAAEAAAAOAAwAAAAeAAkAAAAPAA0AAAAeAAoAAAAPAA0AAAAeAAsAAAAPAA0AAAAeAAwAAAAPAA0AAAARABUAAAALAA4AAAAQABUAAAALAA4AAAAPABUAAAALAA4AAAAOABUAAAALAA4AAAAAAAcAAAALAA4AAAAAAAgAAAALAA4AAAAAAAkAAAALAA4AAAAAAAoAAAALAA4AAAAAAAsAAAALAA4AAAAAAAwAAAALAA4AAAAAAA0AAAALAA4AAAAAAA4AAAALAA4AAAA=")
 tile_set = ExtResource("1_w5obr")
 
-[node name="Blockers" type="Node2D" parent="Room"]
+[node name="Blockers" type="Node2D" parent="Room" unique_id=1832241274]
 
-[node name="LockedNorthDoor" parent="Room/Blockers" instance=ExtResource("3_key_door")]
+[node name="LockedNorthDoor" parent="Room/Blockers" unique_id=382177888 instance=ExtResource("3_key_door")]
 position = Vector2(120, 16)
 blocker_id = "room_7_north_key_door"
+
+[node name="LockedEastEventDoor" parent="Room/Blockers" instance=ExtResource("5_event_door")]
+position = Vector2(224, 80)
+blocker_id = "room_7_east_enemy_lock_door"
+
+[node name="Enemies" type="Node2D" parent="Room" unique_id=290923267]
+z_index = 11
+
+[node name="KeeseTest" parent="Room/Enemies" unique_id=1780491341 instance=ExtResource("4_42qwf")]
+position = Vector2(56, 56)
+
+[node name="KeeseTest2" parent="Room/Enemies" unique_id=248727350 instance=ExtResource("4_42qwf")]
+position = Vector2(56, 120)
+
+[node name="KeeseTest3" parent="Room/Enemies" unique_id=1656325318 instance=ExtResource("4_42qwf")]
+position = Vector2(40, 88)
+
+[node name="KeeseTest4" parent="Room/Enemies" unique_id=77416638 instance=ExtResource("4_42qwf")]
+position = Vector2(88, 104)
+
+[node name="KeeseTest5" parent="Room/Enemies" unique_id=1579333785 instance=ExtResource("4_42qwf")]
+position = Vector2(168, 40)
+
+[node name="KeeseTest6" parent="Room/Enemies" unique_id=1608320420 instance=ExtResource("4_42qwf")]
+position = Vector2(168, 136)

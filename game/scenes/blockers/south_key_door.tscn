@@ -1,0 +1,57 @@
+[gd_scene format=4 uid="uid://dfeud4l36cs84"]
+
+[ext_resource type="Texture2D" uid="uid://q80ps1s06juy" path="res://assets/placeholders/dungeon_tileset.png" id="1_tiles"]
+[ext_resource type="Script" path="res://scripts/dungeon_blocker.gd" id="2_blocker"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_blocker"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(16, 8)
+
+[node name="SouthKeyDoor" type="Node2D"]
+z_index = 20
+script = ExtResource("2_blocker")
+requires_key = true
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="TopLeft" type="Sprite2D" parent="Visuals"]
+texture_filter = 1
+position = Vector2(4, 4)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(112, 64, 8, 8)
+
+[node name="TopRight" type="Sprite2D" parent="Visuals"]
+texture_filter = 1
+position = Vector2(12, 4)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(120, 64, 8, 8)
+
+[node name="BottomLeft" type="Sprite2D" parent="Visuals"]
+texture_filter = 1
+position = Vector2(4, 12)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(112, 72, 8, 8)
+
+[node name="BottomRight" type="Sprite2D" parent="Visuals"]
+texture_filter = 1
+position = Vector2(12, 12)
+texture = ExtResource("1_tiles")
+region_enabled = true
+region_rect = Rect2(120, 72, 8, 8)
+
+[node name="BlockerBody" type="StaticBody2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BlockerBody"]
+position = Vector2(8, 8)
+shape = SubResource("RectangleShape2D_blocker")
+
+[node name="UnlockTrigger" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="UnlockTrigger"]
+position = Vector2(8, -4)
+shape = SubResource("RectangleShape2D_trigger")

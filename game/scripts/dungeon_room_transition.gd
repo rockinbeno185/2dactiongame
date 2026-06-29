@@ -1,5 +1,7 @@
 extends Node2D
 
+signal room_transition_finished(direction: Vector2i, current_room: Node)
+
 const ROOM_WIDTH := 256.0
 const ROOM_HEIGHT := 176.0
 const HUD_HEIGHT := 64.0
@@ -317,6 +319,7 @@ func _run_room_transition(direction: Vector2i) -> void:
 	_set_player_collision_enabled(true)
 	transitioning = false
 	_reveal_current_room_enemies()
+	room_transition_finished.emit(direction, _get_current_room_node())
 
 
 func _tween_node_property(node: Node, property: NodePath, value: Variant, duration: float) -> void:
