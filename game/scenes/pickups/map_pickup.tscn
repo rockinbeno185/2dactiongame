@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map_pickup.gd" id="1_map_script"]
+[ext_resource type="Texture2D" path="res://assets/placeholders/map.png" id="2_map_texture"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_map_pickup"]
+size = Vector2(16, 16)
+
+[node name="MapPickup" type="Area2D"]
+z_index = 12
+script = ExtResource("1_map_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_map_texture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_map_pickup")

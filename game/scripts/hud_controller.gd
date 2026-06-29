@@ -19,6 +19,8 @@ extends CanvasLayer
 const HUD_SWORD_TEXTURE := preload("res://assets/placeholders/hud_sword.png")
 const HUD_BOMB_TEXTURE := preload("res://assets/placeholders/bomb.png")
 const HUD_BOW_ARROW_TEXTURE := preload("res://assets/placeholders/bow_arrow_items.png")
+const MAP_TEXTURE := preload("res://assets/placeholders/map.png")
+const COMPASS_TEXTURE := preload("res://assets/placeholders/compass.png")
 const HEARTS_TEXTURE := preload("res://assets/placeholders/hearts_hp.png")
 const NUMBERS_TEXTURE := preload("res://assets/placeholders/hud_numbers.png")
 const MINIMAP_ROOM_TEXTURE := preload("res://assets/placeholders/hud_minimap_room_tiles.png")
@@ -68,6 +70,7 @@ const START_MENU_SELECTOR_BOMB_POSITION := Vector2(152.0, 55.0)
 const START_MENU_SELECTOR_BOW_POSITION := Vector2(180.0, 55.0)
 const START_MENU_MAP_ICON_POSITION := Vector2(48.0, 119.0)
 const START_MENU_COMPASS_ICON_POSITION := Vector2(44.0, 159.0)
+const START_MENU_COMPASS_ICON_OFFSET := Vector2(2.0, 2.0)
 const BOMB_ICON_VERTICAL_OFFSET := Vector2(0.0, 1.0)
 
 var dynamic_sprites: Array[CanvasItem] = []
@@ -99,6 +102,7 @@ var start_menu_inventory_bow_sprite: Sprite2D
 var start_menu_selector_sprite: Sprite2D
 var start_menu_map_icon_sprite: Sprite2D
 var start_menu_compass_icon_sprite: Sprite2D
+var start_menu_compass_marker_sprite: Sprite2D
 var start_menu_map_sprites := {}
 var start_menu_is_open := false
 var start_menu_is_animating := false
@@ -151,6 +155,7 @@ func _process(delta: float) -> void:
 	compass_blink_timer = 0.0
 	compass_marker_is_red = not compass_marker_is_red
 	_update_minimap_visibility()
+	_update_start_menu_visibility()
 
 
 func set_dynamic_visible(is_visible: bool) -> void:
@@ -280,12 +285,15 @@ func _create_start_menu_sprites() -> void:
 		START_MENU_MAP_ICON_POSITION,
 		START_MENU_ITEM_RECT
 	)
+	_configure_as_map_icon(start_menu_map_icon_sprite, START_MENU_MAP_ICON_POSITION)
 	start_menu_compass_icon_sprite = _create_start_menu_placeholder_sprite(
 		"StartMenuCompassIcon",
 		START_MENU_COMPASS_ICON_POSITION,
 		START_MENU_WIDE_ITEM_RECT
 	)
+	_configure_as_compass_icon(start_menu_compass_icon_sprite, START_MENU_COMPASS_ICON_POSITION)
 	_create_start_menu_map_sprites()
+	start_menu_compass_marker_sprite = _create_start_menu_compass_marker_sprite()
 	_update_start_menu_visibility()
 
 
@@ -340,6 +348,18 @@ func _configure_as_bow_arrow_icon(
 	sprite_to_configure.position = sprite_position
 
 
+func _configure_as_map_icon(sprite_to_configure: Sprite2D, sprite_position: Vector2) -> void:
+	sprite_to_configure.texture = MAP_TEXTURE
+	sprite_to_configure.region_enabled = false
+	sprite_to_configure.position = sprite_position
+
+
+func _configure_as_compass_icon(sprite_to_configure: Sprite2D, sprite_position: Vector2) -> void:
+	sprite_to_configure.texture = COMPASS_TEXTURE
+	sprite_to_configure.region_enabled = false
+	sprite_to_configure.position = sprite_position + START_MENU_COMPASS_ICON_OFFSET
+
+
 func _create_start_menu_map_sprites() -> void:
 	for row in range(MINIMAP_HALF_ROWS):
 		for column in range(MINIMAP_COLUMNS):
@@ -354,6 +374,19 @@ func _create_start_menu_map_sprites() -> void:
 			map_sprite.visible = false
 			start_menu_root.add_child(map_sprite)
 			start_menu_map_sprites[map_coord] = map_sprite
+
+
+func _create_start_menu_compass_marker_sprite() -> Sprite2D:
+	var marker_sprite := Sprite2D.new()
+	marker_sprite.name = "StartMenuCompassTriforceMarker"
+	marker_sprite.texture = MINIMAP_MARKERS_TEXTURE
+	marker_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	marker_sprite.centered = false
+	marker_sprite.region_enabled = true
+	marker_sprite.z_index = 3
+	marker_sprite.visible = false
+	start_menu_root.add_child(marker_sprite)
+	return marker_sprite
 
 
 func _create_sword_sprite() -> void:
@@ -659,6 +692,32 @@ func _update_start_menu_visibility() -> void:
 	for map_coord in start_menu_map_sprites.keys():
 		var map_sprite := start_menu_map_sprites[map_coord] as Sprite2D
 		map_sprite.visible = dynamic_hud_visible and has_dungeon_map and minimap_room_half_coords.has(map_coord)
+
+	_update_start_menu_compass_marker()
+
+
+func _update_start_menu_compass_marker() -> void:
+	if start_menu_compass_marker_sprite == null:
+		return
+
+	var should_show := (
+		dynamic_hud_visible
+		and has_dungeon_compass
+		and _is_valid_minimap_half_coord(triforce_minimap_half_coord)
+	)
+	start_menu_compass_marker_sprite.visible = should_show
+	if not should_show:
+		return
+
+	var compass_marker_base := MINIMAP_COMPASS_RED_BASE if compass_marker_is_red else MINIMAP_COMPASS_DARK_BASE
+	start_menu_compass_marker_sprite.position = (
+		START_MENU_MAP_ORIGIN
+		+ Vector2(triforce_minimap_half_coord.x, triforce_minimap_half_coord.y) * START_MENU_MAP_CELL_SIZE
+	)
+	start_menu_compass_marker_sprite.region_rect = Rect2(
+		Vector2((compass_marker_base + triforce_minimap_half_coord.y % 2) * 8.0, 0.0),
+		START_MENU_MAP_CELL_SIZE
+	)
 
 
 func _update_start_menu_use_b_item_visibility(has_bomb_item: bool, has_bow_item: bool) -> void:

@@ -36,6 +36,8 @@ func is_collected() -> bool:
 func _physics_process(_delta: float) -> void:
 	if not active or collected:
 		return
+	if not monitoring:
+		return
 
 	for body in get_overlapping_bodies():
 		_try_pick_up(body)

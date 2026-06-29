@@ -4,8 +4,11 @@
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_uifgd"]
 [ext_resource type="PackedScene" path="res://scenes/blockers/west_key_door.tscn" id="3_west_door"]
 [ext_resource type="PackedScene" path="res://scenes/blockers/south_key_door.tscn" id="4_south_door"]
+[ext_resource type="Script" uid="uid://5wnqexaw7nrj" path="res://scripts/room_clear_key_drop.gd" id="5_clear_drop"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/small_key_pickup.tscn" id="6_small_key"]
 
 [node name="Room16" type="Node2D" unique_id=57402217]
+script = ExtResource("5_clear_drop")
 
 [node name="Room" type="Node2D" parent="." unique_id=1127517488]
 
@@ -32,3 +35,10 @@ blocker_id = "room_16_west_key_door"
 [node name="LockedSouthDoor" parent="Room/Blockers" instance=ExtResource("4_south_door")]
 position = Vector2(120, 144)
 blocker_id = "room_15_north_key_door"
+
+[node name="KeyDrop" parent="Room" instance=ExtResource("6_small_key")]
+visible = true
+position = Vector2(136, 56)
+
+[node name="Enemies" type="Node2D" parent="Room"]
+z_index = 11

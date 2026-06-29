@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dul83udd0ccim" path="res://scripts/first_room_solids.gd" id="2_gjgkb"]
 [ext_resource type="PackedScene" uid="uid://b6yb27xpjm1xm" path="res://scenes/blockers/east_key_door.tscn" id="3_east_door"]
 [ext_resource type="PackedScene" path="res://scenes/blockers/south_bombable_wall.tscn" id="4_south_bomb_wall"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/map_pickup.tscn" id="5_map_pickup"]
 
 [node name="Room10" type="Node2D" unique_id=57402217]
 
@@ -32,3 +33,9 @@ blocker_id = "room_10_east_key_door"
 [node name="BombableSouthWall" parent="Room/Blockers" instance=ExtResource("4_south_bomb_wall")]
 position = Vector2(120, 144)
 blocker_id = "room_10_room_5_bomb_wall"
+
+[node name="Pickups" type="Node2D" parent="Room"]
+z_index = 12
+
+[node name="MapPickup" parent="Room/Pickups" instance=ExtResource("5_map_pickup")]
+position = Vector2(200, 88)
