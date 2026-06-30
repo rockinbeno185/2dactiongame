@@ -11,7 +11,7 @@ const SFX_METHODS := [
 	"play_boss_attack",
 	"play_boss_damage",
 	"play_boss_death",
-	"play_enemy_death",
+	"play_enemy_hit",
 	"play_game_over_spin",
 	"play_go_down_steps",
 	"play_reward_appears",

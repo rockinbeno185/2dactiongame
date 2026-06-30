@@ -9,7 +9,7 @@ const SFX_BOMB_EXPLODE_PATH := "res://assets/placeholders/audio/sfx/bomb_explode
 const SFX_BOSS_ATTACK_PATH := "res://assets/placeholders/audio/sfx/boss_attack_fire_breath.wav"
 const SFX_BOSS_DAMAGE_PATH := "res://assets/placeholders/audio/sfx/boss_damaged.wav"
 const SFX_BOSS_DEATH_PATH := "res://assets/placeholders/audio/sfx/boss_death.wav"
-const SFX_ENEMY_DEATH_PATH := "res://assets/placeholders/audio/sfx/enemy_death.wav"
+const SFX_ENEMY_HIT_PATH := "res://assets/placeholders/audio/sfx/enemy_death.wav"
 const SFX_GAME_OVER_SPIN_PATH := "res://assets/placeholders/audio/sfx/game_over_spin.wav"
 const SFX_GO_DOWN_STEPS_PATH := "res://assets/placeholders/audio/sfx/go_down_steps.wav"
 const SFX_REWARD_APPEARS_PATH := "res://assets/placeholders/audio/sfx/reward_appears.wav"
@@ -102,8 +102,12 @@ func play_boss_death() -> void:
 	play_sound_effect(SFX_BOSS_DEATH_PATH)
 
 
+func play_enemy_hit() -> void:
+	play_sound_effect(SFX_ENEMY_HIT_PATH)
+
+
 func play_enemy_death() -> void:
-	play_sound_effect(SFX_ENEMY_DEATH_PATH)
+	play_enemy_hit()
 
 
 func play_game_over_spin() -> void:

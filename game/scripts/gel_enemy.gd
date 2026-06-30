@@ -135,6 +135,7 @@ func receive_player_attack(_attacker: Node, damage_units := 1) -> void:
 	if not can_be_hit_by_player_attack():
 		return
 
+	_play_audio_manager_sound("play_enemy_hit")
 	health_units_remaining = maxi(health_units_remaining - maxi(damage_units, 1), 0)
 	if health_units_remaining <= 0:
 		_enter_dying()
@@ -215,7 +216,6 @@ func _enter_dying() -> void:
 	hop_distance_remaining = 0.0
 	death_time = 0.0
 	_set_collision_enabled(false)
-	_play_audio_manager_sound("play_enemy_death")
 	_set_death_sprite_frame(0)
 
 

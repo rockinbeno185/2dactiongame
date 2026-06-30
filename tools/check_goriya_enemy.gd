@@ -16,6 +16,7 @@ const ATTACKING_STATE := 3
 const KNOCKBACK_STATE := 4
 const DEAD_STATE := 6
 const PROJECTILE_RETURNING_STATE := 2
+const ENEMY_HIT_SFX_PATH := "res://assets/placeholders/audio/sfx/enemy_death.wav"
 const FRAME_LIMIT := 240
 
 
@@ -273,11 +274,16 @@ func _check_boomerang_primitive_spin(boomerang: Node2D) -> bool:
 
 
 func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:
+	var audio_manager := root.get_node_or_null("AudioManager")
 	goriya.set("state", WALKING_STATE)
 	goriya.set("health_units_remaining", 3)
+	if audio_manager != null and audio_manager.has_method("stop_all"):
+		audio_manager.call("stop_all")
 	goriya.call("receive_player_attack", null, 1)
 	if int(goriya.get("health_units_remaining")) != 2:
 		return _fail(goriya, "Goriya should have 2 HP after one sword hit.")
+	if not _audio_stream_loaded(audio_manager, ENEMY_HIT_SFX_PATH):
+		return _fail(goriya, "Goriya should play the normal enemy hit sound on a nonlethal hit.")
 	if bool(goriya.call("is_defeated")):
 		return _fail(goriya, "Goriya should survive the first sword hit.")
 	if float(goriya.get("hit_invincibility_time_remaining")) <= 0.0:
@@ -285,15 +291,23 @@ func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:
 	if bool(goriya.call("can_be_hit_by_player_attack")):
 		return _fail(goriya, "Goriya should reject hits during the damage color cycle.")
 
+	if audio_manager != null and audio_manager.has_method("stop_all"):
+		audio_manager.call("stop_all")
 	goriya.call("receive_player_attack", null, 1)
 	if int(goriya.get("health_units_remaining")) != 2:
 		return _fail(goriya, "Goriya should ignore hits during the damage color cycle.")
+	if _audio_stream_loaded(audio_manager, ENEMY_HIT_SFX_PATH):
+		return _fail(goriya, "Goriya should not play the enemy hit sound when hit-invincible.")
 
 	await _wait_for_hit_invincibility_clear(goriya)
 
+	if audio_manager != null and audio_manager.has_method("stop_all"):
+		audio_manager.call("stop_all")
 	goriya.call("receive_player_attack", null, 1)
 	if int(goriya.get("health_units_remaining")) != 1:
 		return _fail(goriya, "Goriya should have 1 HP after two sword hits.")
+	if not _audio_stream_loaded(audio_manager, ENEMY_HIT_SFX_PATH):
+		return _fail(goriya, "Goriya should play the normal enemy hit sound on the second valid hit.")
 	if bool(goriya.call("is_defeated")):
 		return _fail(goriya, "Goriya should survive the second sword hit.")
 
@@ -305,7 +319,11 @@ func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:
 	if boomerang == null:
 		return _fail(goriya, "Goriya should have a boomerang before the lethal hit test.")
 
+	if audio_manager != null and audio_manager.has_method("stop_all"):
+		audio_manager.call("stop_all")
 	goriya.call("receive_player_attack", null, 1)
+	if not _audio_stream_loaded(audio_manager, ENEMY_HIT_SFX_PATH):
+		return _fail(goriya, "Goriya should play the normal enemy hit sound on the lethal hit.")
 
 	if goriya.call("get_active_boomerang") != null:
 		return _fail(goriya, "Goriya should despawn its boomerang immediately on death.")
@@ -326,6 +344,22 @@ func _wait_for_hit_invincibility_clear(enemy: Node) -> void:
 	while float(enemy.get("hit_invincibility_time_remaining")) > 0.0 and frame_limit > 0:
 		await physics_frame
 		frame_limit -= 1
+
+
+func _audio_stream_loaded(audio_manager: Node, expected_path: String) -> bool:
+	if audio_manager == null:
+		return false
+
+	for child in audio_manager.get_children():
+		if not child is AudioStreamPlayer:
+			continue
+		if not child.name.begins_with("SoundEffectPlayer"):
+			continue
+		var player := child as AudioStreamPlayer
+		if player.stream != null and player.stream.resource_path == expected_path:
+			return true
+
+	return false
 
 
 func _wait_for_state(enemy: Node, expected_state: int) -> bool:
