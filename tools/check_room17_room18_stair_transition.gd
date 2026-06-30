@@ -6,10 +6,9 @@ const ROOM17_COORDS := Vector2i(-1, -5)
 const ROOM18_COORDS := Vector2i(-2, -5)
 const ROOM17_WORLD_POSITION := Vector2(256, 880)
 const ROOM17_STAIR_POSITION := Vector2(132, 152)
-const ROOM17_RETURN_POSITION := Vector2(120, 152)
+const ROOM17_RETURN_POSITION := Vector2(104, 140)
 const ROOM18_LADDER_START_POSITION := Vector2(56, 78)
 const ROOM18_LADDER_END_POSITION := Vector2(56, 152)
-const ROOM18_PLATFORM_TEST_POSITION := Vector2(136, 152)
 const SIDESCROLLER_START_MENU_MAP_CELL := "StartMenu/StartMenuMapCell1_0"
 
 
@@ -23,18 +22,33 @@ func _initialize() -> void:
 	await process_frame
 
 	if not await _check_room17_to_room18(dungeon):
+		dungeon.free()
 		quit(1)
 		return
-	if not await _check_room18_lane_clamp(dungeon):
+	dungeon.free()
+
+	dungeon = _make_dungeon()
+	await process_frame
+	await process_frame
+	if not await _check_room18_walkability(dungeon):
+		dungeon.free()
 		quit(1)
 		return
 	if not await _check_room18_stays_off_maps(dungeon):
+		dungeon.free()
 		quit(1)
 		return
+	dungeon.free()
+
+	dungeon = _make_dungeon()
+	await process_frame
+	await process_frame
 	if not await _check_room18_to_room17(dungeon):
+		dungeon.free()
 		quit(1)
 		return
 	if not await _check_player_only_black_tile_collision():
+		dungeon.free()
 		quit(1)
 		return
 
@@ -113,17 +127,15 @@ func _check_room18_stays_off_maps(dungeon: Node) -> bool:
 	return true
 
 
-func _check_room18_lane_clamp(dungeon: Node) -> bool:
+func _check_room18_walkability(dungeon: Node) -> bool:
 	var player := dungeon.get_node("Player") as Node2D
-	player.position = ROOM18_LADDER_START_POSITION
+	dungeon.call("debug_warp_to_room", ROOM18_COORDS, ROOM18_LADDER_START_POSITION)
 	await physics_frame
 	if player.position != ROOM18_LADDER_START_POSITION:
 		return _fail(
 			dungeon,
-			"Room 18 ladder column should not snap Link; found "
+			"Room 18 entry should not snap Link away from the ladder start; found "
 			+ str(player.position)
-			+ " with ladder rect "
-			+ str(player.get("side_scroller_ladder_rect"))
 			+ "."
 		)
 
@@ -138,27 +150,12 @@ func _check_room18_lane_clamp(dungeon: Node) -> bool:
 	if player.position.y <= ROOM18_LADDER_START_POSITION.y:
 		return _fail(dungeon, "Room 18 ladder should let Link walk down with normal player input.")
 
-	player.position = ROOM18_PLATFORM_TEST_POSITION + Vector2(0.0, 1.0)
-	await physics_frame
-
-	event = InputEventKey.new()
-	event.keycode = KEY_DOWN
-	event.pressed = true
-	Input.parse_input_event(event)
-	for _frame in range(6):
-		await physics_frame
-	event.pressed = false
-	Input.parse_input_event(event)
-
-	if player.position.y != ROOM18_PLATFORM_TEST_POSITION.y:
-		return _fail(dungeon, "Room 18 side-scroller lane should keep Link aligned to the platform row.")
-
 	return true
 
 
 func _check_room18_to_room17(dungeon: Node) -> bool:
 	var player := dungeon.get_node("Player") as Node2D
-	player.position = ROOM18_LADDER_END_POSITION
+	dungeon.call("debug_warp_to_room", ROOM18_COORDS, ROOM18_LADDER_END_POSITION)
 	await physics_frame
 
 	var event := InputEventKey.new()

@@ -28,6 +28,18 @@ Run the first-room prototype directly:
 godot --path game
 ```
 
+Start directly at the Room 17 / sidescroller loop for debugging:
+
+```sh
+godot --path game -- --debug-start=room17-stair
+```
+
+Other debug start presets:
+
+- `room17-return`
+- `room18-top`
+- `room18-bottom`
+
 The Godot project file is at `game/project.godot`.
 
 The current local first-room prototype expects placeholder images under `game/assets/placeholders/`. Those files are ignored by Git while they are private study placeholders.
@@ -72,3 +84,18 @@ The local workspace currently contains a first-room walking prototype:
 - No respawn, continue/save flow, map/compass/bomb pickup objects, or item-use systems yet.
 - No pickup objects for the map or compass yet; their HUD flags are currently script-controlled through `InventoryState`.
 - No pickup object for the bomb secondary item yet; the start menu currently treats a positive bomb count as bomb availability.
+
+## Debugging Shortcuts
+
+When running a debug build from the editor or `godot` locally, the dungeon test scene now supports quick warps for the Room 17 / Room 18 sidescroller loop:
+
+- `F6` warps to the Room 17 stair entry.
+- `F7` warps to the Room 18 ladder top.
+- `F8` warps to the Room 18 ladder bottom.
+- `F9` warps to the Room 17 return spawn.
+
+There is also a fast non-playthrough regression check for the stair loop:
+
+```sh
+godot --headless --path game --script ../tools/check_room17_room18_stair_transition.gd
+```

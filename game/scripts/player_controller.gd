@@ -132,9 +132,6 @@ var menu_paused := false
 var item_get_pose_active := false
 var item_get_held_sprite: Sprite2D
 var debug_invincibility_enabled := false
-var side_scroller_lane_enabled := false
-var side_scroller_lane_y := 0.0
-var side_scroller_ladder_rect := Rect2()
 
 func _ready() -> void:
 	add_to_group(PLAYER_GROUP)
@@ -185,7 +182,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			var input_vector := _read_cardinal_input()
 			_move_with_corner_correction(input_vector, delta)
-			_apply_side_scroller_lane()
 			_update_walk_sprite(input_vector, delta)
 	else:
 		velocity = Vector2.ZERO
@@ -227,11 +223,7 @@ func set_scripted_walk_direction(direction: Vector2) -> void:
 
 
 func set_side_scroller_lane(is_enabled: bool, lane_y := 0.0, ladder_rect := Rect2()) -> void:
-	side_scroller_lane_enabled = is_enabled
-	side_scroller_lane_y = lane_y
-	side_scroller_ladder_rect = ladder_rect
-	if side_scroller_lane_enabled and not _is_inside_side_scroller_ladder():
-		position.y = side_scroller_lane_y
+	return
 
 
 func try_attack() -> bool:
@@ -744,37 +736,7 @@ func _read_cardinal_input() -> Vector2:
 	if horizontal != 0 and vertical != 0:
 		vertical = 0
 
-	if side_scroller_lane_enabled:
-		if horizontal != 0:
-			return Vector2(horizontal, 0.0)
-		if vertical != 0 and _is_inside_side_scroller_ladder():
-			return Vector2(0.0, vertical)
-		return Vector2.ZERO
-
 	return Vector2(horizontal, vertical)
-
-
-func _apply_side_scroller_lane() -> void:
-	if not side_scroller_lane_enabled:
-		return
-	if _is_inside_side_scroller_ladder():
-		position.y = clampf(
-			position.y,
-			side_scroller_ladder_rect.position.y,
-			maxf(side_scroller_ladder_rect.end.y, side_scroller_lane_y)
-		)
-		return
-
-	position.y = side_scroller_lane_y
-
-
-func _is_inside_side_scroller_ladder() -> bool:
-	return (
-		position.x >= side_scroller_ladder_rect.position.x
-		and position.x <= side_scroller_ladder_rect.end.x
-		and position.y >= side_scroller_ladder_rect.position.y
-		and position.y <= side_scroller_ladder_rect.end.y
-	)
 
 
 func _update_walk_sprite(input_vector: Vector2, delta: float) -> void:

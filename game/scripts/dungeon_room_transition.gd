@@ -54,6 +54,12 @@ const ITEM_PICKUP_GROUP := "dungeon_item_pickup"
 const SECONDARY_ITEM_BOMB := "bomb"
 const SECONDARY_ITEM_BOW := "bow"
 const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
+const DEBUG_START_ARG := "--debug-start"
+const DEBUG_START_ROOM17_STAIR := "room17-stair"
+const DEBUG_START_ROOM17_RETURN := "room17-return"
+const DEBUG_START_ROOM18_TOP := "room18-top"
+const DEBUG_START_ROOM18_BOTTOM := "room18-bottom"
+const DEBUG_ROOM17_STAIR_POSITION := Vector2(132.0, 152.0)
 
 @export var world_path: NodePath = NodePath("World")
 @export var player_path: NodePath = NodePath("Player")
@@ -76,7 +82,7 @@ const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
 @export var stair_sidescroller_coords := Vector2i(-2, -5)
 @export var pre_boss_room_coords := Vector2i(2, -3)
 @export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
-@export var stair_room17_spawn_position := Vector2(120.0, 152.0)
+@export var stair_room17_spawn_position := Vector2(104.0, 140.0)
 @export var stair_sidescroller_ladder_rect := Rect2(48.0, 0.0, 16.0, 18.0)
 @export var stair_sidescroller_ladder_start := Vector2(56.0, 78.0)
 @export var stair_sidescroller_ladder_end := Vector2(56.0, 152.0)
@@ -138,6 +144,12 @@ func _ready() -> void:
 	_create_game_over_nodes()
 	_connect_player_death_signal()
 	_hide_all_room_enemies()
+
+	var debug_start_config := _get_debug_start_config_from_args()
+	if not debug_start_config.is_empty():
+		_apply_debug_start_config(debug_start_config)
+		return
+
 	world.position = Vector2.ZERO
 	player.position = DUNGEON_ENTRY_END
 	_sync_player_side_scroller_mode()
@@ -159,6 +171,10 @@ func _input(event: InputEvent) -> void:
 	if key_event != null and key_event.echo:
 		return
 	if not event.is_pressed():
+		return
+
+	if _handle_debug_room_warp_input(event):
+		get_viewport().set_input_as_handled()
 		return
 
 	if game_over_active:
@@ -433,9 +449,12 @@ func _run_stair_transition_to_room17() -> void:
 	await _fade_gameplay_to_black()
 	_move_to_room_coords(stair_room17_coords)
 	player.position = stair_room17_spawn_position
+	player.set("velocity", Vector2.ZERO)
 	await _fade_gameplay_from_black()
 
 	player.visible = true
+	_clear_directional_input()
+	await get_tree().process_frame
 	player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
@@ -514,6 +533,136 @@ func _sync_player_side_scroller_mode() -> void:
 
 func _sync_pre_boss_roar() -> void:
 	_set_pre_boss_roar_active(Vector2i(current_room_x, current_room_y) == pre_boss_room_coords)
+
+
+func debug_warp_to_room(room_coords: Vector2i, player_position: Vector2) -> void:
+	if transitioning:
+		return
+
+	_hide_all_room_enemies()
+	_hide_all_transient_room_drops()
+	_move_to_room_coords(room_coords)
+	player.position = player_position
+	player.visible = true
+	player.set_scripted_walk_direction(Vector2.ZERO)
+	player.set_controls_enabled(true)
+	_set_player_collision_enabled(true)
+	_set_hud_visible(true)
+	_set_hud_dynamic_visible(true)
+	_set_hud_layer_visible(true)
+	transitioning = false
+	_sync_pre_boss_roar()
+	_reveal_current_room_enemies()
+
+
+func _handle_debug_room_warp_input(event: InputEvent) -> bool:
+	if not OS.is_debug_build():
+		return false
+
+	var key_event := event as InputEventKey
+	if key_event == null:
+		return false
+
+	if (
+		transitioning
+		or start_menu_active
+		or start_menu_animating
+		or game_over_active
+		or demo_ending_active
+		or item_pickup_sequence_active
+	):
+		return false
+
+	match key_event.keycode:
+		KEY_F6:
+			debug_warp_to_room(stair_room17_coords, DEBUG_ROOM17_STAIR_POSITION)
+			print("Debug warped to Room 17 stair.")
+			return true
+		KEY_F7:
+			debug_warp_to_room(stair_sidescroller_coords, stair_sidescroller_ladder_start)
+			print("Debug warped to Room 18 ladder top.")
+			return true
+		KEY_F8:
+			debug_warp_to_room(stair_sidescroller_coords, stair_sidescroller_ladder_end)
+			print("Debug warped to Room 18 ladder bottom.")
+			return true
+		KEY_F9:
+			debug_warp_to_room(stair_room17_coords, stair_room17_spawn_position)
+			print("Debug warped to Room 17 return spawn.")
+			return true
+
+	return false
+
+
+func _get_debug_start_config_from_args() -> Dictionary:
+	var user_args := OS.get_cmdline_user_args()
+	for index in range(user_args.size()):
+		var argument := str(user_args[index])
+		var preset_name := ""
+
+		if argument == DEBUG_START_ARG and index + 1 < user_args.size():
+			preset_name = str(user_args[index + 1])
+		elif argument.begins_with(DEBUG_START_ARG + "="):
+			preset_name = argument.trim_prefix(DEBUG_START_ARG + "=")
+		else:
+			continue
+
+		return _make_debug_start_config(preset_name)
+
+	return {}
+
+
+func _make_debug_start_config(preset_name: String) -> Dictionary:
+	match preset_name:
+		DEBUG_START_ROOM17_STAIR:
+			return {
+				"room_coords": stair_room17_coords,
+				"player_position": DEBUG_ROOM17_STAIR_POSITION,
+				"label": "Room 17 stair",
+			}
+		DEBUG_START_ROOM17_RETURN:
+			return {
+				"room_coords": stair_room17_coords,
+				"player_position": stair_room17_spawn_position,
+				"label": "Room 17 return spawn",
+			}
+		DEBUG_START_ROOM18_TOP:
+			return {
+				"room_coords": stair_sidescroller_coords,
+				"player_position": stair_sidescroller_ladder_start,
+				"label": "Room 18 ladder top",
+			}
+		DEBUG_START_ROOM18_BOTTOM:
+			return {
+				"room_coords": stair_sidescroller_coords,
+				"player_position": stair_sidescroller_ladder_end,
+				"label": "Room 18 ladder bottom",
+			}
+
+	push_warning(
+		"Unknown debug start preset '"
+		+ preset_name
+		+ "'. Supported values: "
+		+ ", ".join(
+			PackedStringArray([
+				DEBUG_START_ROOM17_STAIR,
+				DEBUG_START_ROOM17_RETURN,
+				DEBUG_START_ROOM18_TOP,
+				DEBUG_START_ROOM18_BOTTOM,
+			])
+		)
+	)
+	return {}
+
+
+func _apply_debug_start_config(debug_start_config: Dictionary) -> void:
+	play_start_intro = false
+	transitioning = false
+	debug_warp_to_room(
+		debug_start_config.get("room_coords", START_ROOM),
+		debug_start_config.get("player_position", DUNGEON_ENTRY_END)
+	)
+	print("Debug start preset: " + str(debug_start_config.get("label", "custom")) + ".")
 
 
 func _set_pre_boss_roar_active(is_active: bool) -> void:
@@ -597,6 +746,16 @@ func _tween_stair_fade_alpha(target_alpha: float) -> void:
 	target_color.a = clampf(target_alpha, 0.0, 1.0)
 	await _tween_node_property(stair_fade_overlay, "color", target_color, stair_fade_duration)
 	stair_fade_overlay.visible = target_color.a > 0.0
+
+
+func _clear_directional_input() -> void:
+	for action_name in [
+		"move_left",
+		"move_right",
+		"move_up",
+		"move_down",
+	]:
+		Input.action_release(action_name)
 
 
 func _set_player_collision_enabled(is_enabled: bool) -> void:
