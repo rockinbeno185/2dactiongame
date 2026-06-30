@@ -5,10 +5,16 @@ signal returned(projectile: Node)
 const ENEMY_PROJECTILE_GROUP := "enemy_projectile"
 const PLAYER_GROUP := "player"
 const GORIYA_TEXTURE := preload("res://assets/placeholders/goriya_boomerang_placeholder.png")
-const BOOMERANG_FRAME_SIZE := Vector2i(8, 17)
-const BOOMERANG_START_X := 96
-const BOOMERANG_FRAME_STEP_X := 8
-const BOOMERANG_FRAME_COUNT := 4
+const BOOMERANG_FRAME_RECTS := [
+	Rect2(96.0, 0.0, 8.0, 8.0),
+	Rect2(104.0, 0.0, 8.0, 8.0),
+	Rect2(112.0, 0.0, 8.0, 8.0),
+	Rect2(96.0, 9.0, 8.0, 8.0),
+	Rect2(104.0, 9.0, 8.0, 8.0),
+	Rect2(112.0, 9.0, 8.0, 8.0),
+	Rect2(120.0, 9.0, 8.0, 8.0),
+]
+const BOOMERANG_FRAME_COUNT := 7
 const TILE_SIZE := 16.0
 const HIT_SIZE := Vector2(8.0, 8.0)
 
@@ -220,10 +226,7 @@ func _update_spin_frame(frame_index: int) -> void:
 	sprite.rotation = 0.0
 	sprite.flip_h = false
 	sprite.flip_v = false
-	sprite.region_rect = Rect2(
-		Vector2(BOOMERANG_START_X + frame_index * BOOMERANG_FRAME_STEP_X, 0),
-		BOOMERANG_FRAME_SIZE
-	)
+	sprite.region_rect = BOOMERANG_FRAME_RECTS[posmod(frame_index, BOOMERANG_FRAME_COUNT)]
 
 
 func _get_cardinal_direction(input_direction: Vector2) -> Vector2:

@@ -13,8 +13,8 @@ Wallmasters are different from standard placed enemies:
 - At most `2` Wallmasters can be active at once.
 - Link must be walking near the room perimeter before the hidden spawn timer counts down.
 - The spawner picks the closest wall to Link, spawns a hand just inside/outside that wall line, and sends it straight outward into the room.
-- The hand travels about `2.5` tiles, pauses briefly, then returns straight back into the wall and despawns.
-- The sprite always faces downward and only alternates its two hand frames.
+- The hand travels about `5` tiles, pauses for a clearer beat, then returns straight back into the wall and despawns.
+- The supplied sprite sheet is the bottom-wall orientation; the script rotates those two frames to face inward from the spawning wall.
 - Stats are `2` HP, `16x16` hurt/contact/collision, and a `1/2` heart contact-damage stat.
 - On actual overlap, Wallmaster capture overrides normal contact damage. Link is locked, the hand snaps to him, both rise upward, then the dungeon fades back to the entrance room without extra damage.
 - Killing or retreating releases that pool slot and resets the hidden spawn timer, so the room cannot be permanently cleared.
@@ -53,7 +53,7 @@ Those placeholder image files are intentionally ignored by `.gitignore`, matchin
 
 - States: hidden, emerging, pausing, returning, knockback, dying, dead, capturing.
 - Uses the supplied `33x16` sheet as two `16x16` frames with a `17px` frame step.
-- Uses no rotation, no flip, and no direction-specific sprite frames.
+- Uses the supplied bottom-wall orientation as the base sprite and rotates it per wall direction, with no direction-specific sprite sheets.
 - Adds itself to `room_enemy` only while active so the player sword/contact loops see it.
 - On sleep/death/retreat, removes itself from `room_enemy` so inactive pool members do not interfere.
 

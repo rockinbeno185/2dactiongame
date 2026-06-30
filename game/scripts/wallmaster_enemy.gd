@@ -34,9 +34,9 @@ enum EnemyState {
 	CAPTURING,
 }
 
-@export var move_speed := 44.0
-@export var travel_tiles := 2.5
-@export var pause_duration := 0.22
+@export var move_speed := 36.0
+@export var travel_tiles := 5.0
+@export var pause_duration := 0.8
 @export var hand_frames_per_second := 5.0
 @export var death_frame_duration := 0.05
 @export var contact_damage_halves := 1
@@ -381,12 +381,12 @@ func _set_death_sprite_frame(frame_index: int) -> void:
 
 
 func _get_sprite_rotation_for_direction(direction: Vector2) -> float:
-	if direction == Vector2.UP:
+	if direction == Vector2.DOWN:
 		return PI
 	if direction == Vector2.RIGHT:
-		return -PI * 0.5
-	if direction == Vector2.LEFT:
 		return PI * 0.5
+	if direction == Vector2.LEFT:
+		return -PI * 0.5
 
 	return 0.0
 

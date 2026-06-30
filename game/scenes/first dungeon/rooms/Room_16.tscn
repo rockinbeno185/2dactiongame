@@ -45,10 +45,10 @@ position = Vector2(136, 56)
 z_index = 11
 
 [node name="GoriyaTest" parent="Room/Enemies" unique_id=1419269593 instance=ExtResource("7_goriya")]
-position = Vector2(88, 104)
+position = Vector2(104, 104)
 
 [node name="GoriyaTest2" parent="Room/Enemies" unique_id=320012833 instance=ExtResource("7_goriya")]
 position = Vector2(104, 72)
 
 [node name="GoriyaTest3" parent="Room/Enemies" unique_id=652275783 instance=ExtResource("7_goriya")]
-position = Vector2(88, 40)
+position = Vector2(104, 40)

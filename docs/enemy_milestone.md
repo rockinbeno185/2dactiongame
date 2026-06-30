@@ -44,8 +44,8 @@ Current enemies:
 - On death, it plays the shared death cloud and immediately despawns any active boomerang.
 - `Wallmaster` is a reusable enemy scene at `res://scenes/enemies/wallmaster.tscn`, with Room 12 using `res://scripts/wallmaster_spawner.gd` instead of placed visible enemies.
 - It does not use the shared appear poof. The Room 12 spawner keeps a hidden pool of `8` hands and allows at most `2` active Wallmasters at once.
-- Link must be walking near the room perimeter before the hidden spawn timer counts down. When the timer expires, a hand emerges from the closest wall, travels straight out roughly `2.5` tiles, pauses, then returns into that wall.
-- Its two-frame hand animation always faces downward. Movement direction does not rotate or flip the sprite.
+- Link must be walking near the room perimeter before the hidden spawn timer counts down. When the timer expires, a hand emerges from the closest wall, travels straight out roughly `5` tiles, pauses, then returns into that wall.
+- Its two-frame hand animation uses the bottom-wall sprite as the source orientation and rotates that sheet to face inward from the spawning wall.
 - Its attack/contact box and physics collision are exactly `16x16` pixels, it has `2` health units, and its contact-damage stat is `1/2` heart.
 - On actual overlap, Wallmaster capture overrides normal contact damage: Link is locked, the hand snaps to him, both rise off the top of the playfield, and the dungeon controller fades back to the entrance room without extra damage.
 - Killing or letting a Wallmaster retreat releases that pool slot and resets the room's hidden spawn timer, so Room 12 cannot be permanently cleared by defeating one hand.

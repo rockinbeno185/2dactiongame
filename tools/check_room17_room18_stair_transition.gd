@@ -6,13 +6,17 @@ const ROOM17_COORDS := Vector2i(-1, -5)
 const ROOM18_COORDS := Vector2i(-2, -5)
 const ROOM17_WORLD_POSITION := Vector2(256, 880)
 const ROOM17_STAIR_POSITION := Vector2(132, 152)
-const ROOM17_RETURN_POSITION := Vector2(112, 144)
+const ROOM17_RETURN_POSITION := Vector2(120, 152)
 const ROOM18_LADDER_END_POSITION := Vector2(56, 152)
 const ROOM18_PLATFORM_TEST_POSITION := Vector2(136, 152)
 const SIDESCROLLER_START_MENU_MAP_CELL := "StartMenu/StartMenuMapCell1_0"
 
 
 func _initialize() -> void:
+	if not _check_default_stair_values():
+		quit(1)
+		return
+
 	var dungeon := _make_dungeon()
 	await process_frame
 	await process_frame
@@ -43,9 +47,18 @@ func _make_dungeon() -> Node:
 	var dungeon := scene.instantiate()
 	dungeon.set("play_start_intro", false)
 	dungeon.set("stair_fade_duration", 0.01)
-	dungeon.set("stair_ladder_walk_duration", 0.01)
 	root.add_child(dungeon)
 	return dungeon
+
+
+func _check_default_stair_values() -> bool:
+	var scene := load(DUNGEON_SCENE_PATH) as PackedScene
+	var dungeon := scene.instantiate()
+	if dungeon.get("stair_room17_spawn_position") != ROOM17_RETURN_POSITION:
+		return _fail(dungeon, "Room 17 return should place Link in tile block (14,10)-(15,11).")
+
+	dungeon.free()
+	return true
 
 
 func _check_room17_to_room18(dungeon: Node) -> bool:
@@ -101,6 +114,11 @@ func _check_room18_stays_off_maps(dungeon: Node) -> bool:
 
 func _check_room18_lane_clamp(dungeon: Node) -> bool:
 	var player := dungeon.get_node("Player") as Node2D
+	player.position = Vector2(56.0, 104.0)
+	await physics_frame
+	if player.position.y != 104.0:
+		return _fail(dungeon, "Room 18 ladder column should not snap Link; only off-lane brick walking should be clamped.")
+
 	player.position = ROOM18_PLATFORM_TEST_POSITION + Vector2(0.0, 1.0)
 	await physics_frame
 
@@ -142,7 +160,7 @@ func _check_room18_to_room17(dungeon: Node) -> bool:
 	if Vector2i(int(dungeon.get("current_room_x")), int(dungeon.get("current_room_y"))) != ROOM17_COORDS:
 		return _fail(dungeon, "Room 18 ladder did not return to Room 17.")
 	if player.position != ROOM17_RETURN_POSITION:
-		return _fail(dungeon, "Player should reappear left of the Room 17 stair tile.")
+		return _fail(dungeon, "Player should reappear in Room 17 tile block (14,10)-(15,11).")
 	await physics_frame
 	if not _player_spawn_is_clear(player):
 		return _fail(dungeon, "Room 17 return spawn should be clear of blocks and solid tiles.")

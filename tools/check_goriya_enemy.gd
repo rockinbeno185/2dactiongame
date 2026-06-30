@@ -6,9 +6,9 @@ const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
 const ROOM16_COORDS := Vector2i(0, -5)
 const ROOM16_PATH := "World/Room16"
 const ROOM16_GORIYA_POSITIONS := {
-	"GoriyaTest": Vector2(88.0, 104.0),
+	"GoriyaTest": Vector2(104.0, 104.0),
 	"GoriyaTest2": Vector2(104.0, 72.0),
-	"GoriyaTest3": Vector2(88.0, 40.0),
+	"GoriyaTest3": Vector2(104.0, 40.0),
 }
 const APPEARING_STATE := 1
 const WALKING_STATE := 2
@@ -18,6 +18,15 @@ const DEAD_STATE := 6
 const PROJECTILE_RETURNING_STATE := 2
 const ENEMY_HIT_SFX_PATH := "res://assets/placeholders/audio/sfx/enemy_death.wav"
 const FRAME_LIMIT := 240
+const EXPECTED_BOOMERANG_FRAME_RECTS := [
+	Rect2(96.0, 0.0, 8.0, 8.0),
+	Rect2(104.0, 0.0, 8.0, 8.0),
+	Rect2(112.0, 0.0, 8.0, 8.0),
+	Rect2(96.0, 9.0, 8.0, 8.0),
+	Rect2(104.0, 9.0, 8.0, 8.0),
+	Rect2(112.0, 9.0, 8.0, 8.0),
+	Rect2(120.0, 9.0, 8.0, 8.0),
+]
 
 
 func _initialize() -> void:
@@ -84,7 +93,7 @@ func _check_goriya_behavior() -> bool:
 	if not boomerang.is_in_group("enemy_projectile"):
 		return _fail(goriya, "Goriya boomerang should join the enemy_projectile group.")
 	if not await _check_boomerang_primitive_spin(boomerang):
-		return _fail(goriya, "Goriya boomerang should animate only by sprite frame regions.")
+		return _fail(goriya, "Goriya boomerang should animate through seven single-tile frame regions.")
 
 	if not await _wait_for_state(goriya, WALKING_STATE):
 		return _fail(goriya, "Goriya should resume walking after catching its boomerang.")
@@ -167,6 +176,7 @@ func _check_room16_placement_and_lifecycle() -> bool:
 		if placed_goriya.visible:
 			return _fail(dungeon, "Room 16 " + str(goriya_name) + " should be hidden before Room 16 is active.")
 
+		placed_goriya.set("attack_interval_range", Vector2(99.0, 99.0))
 		goriyas.append(placed_goriya)
 
 	dungeon.call("_hide_all_room_enemies")
@@ -179,9 +189,34 @@ func _check_room16_placement_and_lifecycle() -> bool:
 			return _fail(dungeon, placed_goriya.name + " should appear when Room 16 becomes active.")
 		if int(placed_goriya.get("state")) != APPEARING_STATE:
 			return _fail(dungeon, placed_goriya.name + " should start in its appear state.")
+		placed_goriya.set("appear_frame_duration", 0.01)
+
+	if not await _check_room16_goriyas_can_move(goriyas):
+		return _fail(dungeon, "Room 16 Goriyas should not spawn pinned against actor-only collision.")
 
 	dungeon.free()
 	return true
+
+
+func _check_room16_goriyas_can_move(goriyas: Array[Node2D]) -> bool:
+	var start_positions := {}
+	for placed_goriya in goriyas:
+		start_positions[placed_goriya] = placed_goriya.position
+
+	var frame_limit := 60
+	while frame_limit > 0:
+		var all_moved := true
+		for placed_goriya in goriyas:
+			if placed_goriya.position.distance_to(start_positions[placed_goriya]) < 2.0:
+				all_moved = false
+				break
+		if all_moved:
+			return true
+
+		await physics_frame
+		frame_limit -= 1
+
+	return false
 
 
 func _check_stats(goriya: Node) -> bool:
@@ -258,19 +293,16 @@ func _check_boomerang_primitive_spin(boomerang: Node2D) -> bool:
 	if absf(sprite.rotation) > 0.001 or sprite.flip_h or sprite.flip_v:
 		return false
 
-	var first_rect := sprite.region_rect
-	var frame_limit := 30
-	while sprite.region_rect == first_rect and frame_limit > 0:
-		await physics_frame
-		frame_limit -= 1
+	for frame_index in range(EXPECTED_BOOMERANG_FRAME_RECTS.size()):
+		boomerang.call("_update_spin_frame", frame_index)
+		if sprite.region_rect != EXPECTED_BOOMERANG_FRAME_RECTS[frame_index]:
+			return false
+		if sprite.region_rect.size != Vector2(8.0, 8.0):
+			return false
+		if absf(sprite.rotation) > 0.001 or sprite.flip_h or sprite.flip_v:
+			return false
 
-	return (
-		sprite.region_rect.position.x >= 96.0
-		and sprite.region_rect.position.x <= 120.0
-		and absf(sprite.rotation) <= 0.001
-		and not sprite.flip_h
-		and not sprite.flip_v
-	)
+	return true
 
 
 func _check_three_hit_defeat_and_boomerang_despawn(goriya: Node) -> bool:

@@ -231,7 +231,7 @@ func set_side_scroller_lane(is_enabled: bool, lane_y := 0.0, ladder_rect := Rect
 	side_scroller_lane_enabled = is_enabled
 	side_scroller_lane_y = lane_y
 	side_scroller_ladder_rect = ladder_rect
-	if side_scroller_lane_enabled and not _side_scroller_ladder_input_active():
+	if side_scroller_lane_enabled and not _is_inside_side_scroller_ladder():
 		position.y = side_scroller_lane_y
 
 
@@ -713,7 +713,7 @@ func _read_cardinal_input() -> Vector2:
 func _apply_side_scroller_lane() -> void:
 	if not side_scroller_lane_enabled:
 		return
-	if _side_scroller_ladder_input_active():
+	if _is_inside_side_scroller_ladder():
 		position.y = clampf(
 			position.y,
 			side_scroller_ladder_rect.position.y,
@@ -722,13 +722,6 @@ func _apply_side_scroller_lane() -> void:
 		return
 
 	position.y = side_scroller_lane_y
-
-
-func _side_scroller_ladder_input_active() -> bool:
-	return (
-		(Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down"))
-		and _is_inside_side_scroller_ladder()
-	)
 
 
 func _is_inside_side_scroller_ladder() -> bool:

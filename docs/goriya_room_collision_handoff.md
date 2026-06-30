@@ -5,7 +5,7 @@ Purpose: hand off the current gameplay-fix slice so the next agent can review it
 ## User-Facing Fixes Covered
 
 - Goriya visuals now use the user-supplied divided sprite strips without inventing a separate throw frame.
-- The Goriya boomerang now uses the supplied four-frame spin cycle.
+- The Goriya boomerang now uses the supplied seven-frame spin cycle.
 - Room 8 west door into the old man's room no longer gets blocked by Room 9 event collision while Room 9 is inactive/offscreen.
 - Water tile atlas source `Vector2i(10, 14)` is now actor-only solid: it blocks player/enemy movement but does not block beams/projectiles.
 - Room 18 side-scroller movement is lane-clamped so Link stays aligned to the platform row and only moves vertically while on the ladder.
@@ -35,7 +35,7 @@ Not staged because it is mixed with concurrent audio/music edits:
 
 For `dungeon_room_transition.gd`, stage only these gameplay pieces for this slice:
 
-- `stair_room17_spawn_position := Vector2(112.0, 144.0)`
+- `stair_room17_spawn_position := Vector2(120.0, 152.0)` for Room 17 tile block `(14,10)-(15,11)`
 - `stair_sidescroller_ladder_end := Vector2(56.0, 152.0)`
 - `_sync_player_side_scroller_mode()` call after initial player placement in `_ready()`
 - `_sync_player_side_scroller_mode()` call after normal room scroll placement
@@ -62,7 +62,7 @@ It is `128x17` and contains:
 - forward walk frames at x `0`, `16`
 - backward walk frames at x `32`, `48`
 - sideways walk frames at x `64`, `80`
-- boomerang spin frames at x `96`, `104`, `112`, `120`
+- boomerang spin frames at `8x8`: top row x `96`, `104`, `112`; bottom row x `96`, `104`, `112`, `120`
 
 There is no throw frame. The code expects this updated local placeholder. Do not force-add it unless the project placeholder-asset policy changes.
 
@@ -76,7 +76,7 @@ There is no throw frame. The code expects this updated local placeholder. Do not
 
 `goriya_boomerang.gd`:
 
-- Reads four `8x17` boomerang frames from the right side of the atlas.
+- Reads seven `8x8` boomerang frames from the right side of the atlas.
 
 `first_room_tile_rules.gd` and `first_room_solids.gd`:
 

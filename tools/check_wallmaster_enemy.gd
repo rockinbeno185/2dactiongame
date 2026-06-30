@@ -15,6 +15,9 @@ const KNOCKBACK_STATE := 4
 const DEAD_STATE := 6
 const CAPTURING_STATE := 7
 const FRAME_LIMIT := 300
+const EXPECTED_MOVE_SPEED := 36.0
+const EXPECTED_TRAVEL_TILES := 5.0
+const EXPECTED_PAUSE_DURATION := 0.8
 
 
 func _initialize() -> void:
@@ -64,7 +67,7 @@ func _check_wallmaster_scene_behavior() -> bool:
 		return _fail(wallmaster, "Wallmaster scene is missing its Sprite node.")
 	if not sprite.region_enabled or sprite.region_rect.size != Vector2(16.0, 16.0):
 		return _fail(wallmaster, "Wallmaster should use 16x16 frame regions.")
-	if sprite.flip_h or sprite.flip_v or not is_equal_approx(sprite.rotation, -PI * 0.5):
+	if sprite.flip_h or sprite.flip_v or not _rotation_matches(sprite.rotation, PI * 0.5):
 		return _fail(wallmaster, "Wallmaster entering from the left wall should point right into the room.")
 
 	if not await _wait_for_any_state(wallmaster, [PAUSING_STATE, RETURNING_STATE, HIDDEN_STATE]):
@@ -92,14 +95,20 @@ func _check_wallmaster_scene_behavior() -> bool:
 	wallmaster.call("sleep")
 	wallmaster.call("spawn_from_wall", Vector2(128.0, -8.0), Vector2.DOWN)
 	await physics_frame
-	if not is_equal_approx(sprite.rotation, 0.0):
+	if not _rotation_matches(sprite.rotation, PI):
 		return _fail(wallmaster, "Wallmaster entering from the top should point down.")
 
 	wallmaster.call("sleep")
 	wallmaster.call("spawn_from_wall", Vector2(128.0, 184.0), Vector2.UP)
 	await physics_frame
-	if not is_equal_approx(absf(sprite.rotation), PI):
+	if not _rotation_matches(sprite.rotation, 0.0):
 		return _fail(wallmaster, "Wallmaster entering from the bottom should point up.")
+
+	wallmaster.call("sleep")
+	wallmaster.call("spawn_from_wall", Vector2(264.0, 88.0), Vector2.LEFT)
+	await physics_frame
+	if not _rotation_matches(sprite.rotation, -PI * 0.5):
+		return _fail(wallmaster, "Wallmaster entering from the right wall should point left into the room.")
 
 	wallmaster.queue_free()
 	return true
@@ -113,6 +122,12 @@ func _check_wallmaster_stats(wallmaster: Node) -> bool:
 		return _fail(wallmaster, "Wallmaster contact damage stat should be one half-heart.")
 	if int(wallmaster.get("health_units_remaining")) != 2:
 		return _fail(wallmaster, "Wallmaster should have 2 HP.")
+	if not is_equal_approx(float(wallmaster.get("move_speed")), EXPECTED_MOVE_SPEED):
+		return _fail(wallmaster, "Wallmaster default move speed should be " + str(EXPECTED_MOVE_SPEED) + ".")
+	if not is_equal_approx(float(wallmaster.get("travel_tiles")), EXPECTED_TRAVEL_TILES):
+		return _fail(wallmaster, "Wallmaster should travel " + str(EXPECTED_TRAVEL_TILES) + " tiles before returning.")
+	if not is_equal_approx(float(wallmaster.get("pause_duration")), EXPECTED_PAUSE_DURATION):
+		return _fail(wallmaster, "Wallmaster should stay out for " + str(EXPECTED_PAUSE_DURATION) + " seconds before returning.")
 
 	var shape := wallmaster.get_node("CollisionShape2D").shape as RectangleShape2D
 	if shape == null or shape.size != Vector2(16.0, 16.0):
@@ -279,6 +294,10 @@ func _wait_for_active_count(spawner: Node, minimum_count: int) -> bool:
 		frame_limit -= 1
 
 	return false
+
+
+func _rotation_matches(actual_rotation: float, expected_rotation: float) -> bool:
+	return is_zero_approx(wrapf(actual_rotation - expected_rotation, -PI, PI))
 
 
 func _fail(node: Node, message: String) -> bool:

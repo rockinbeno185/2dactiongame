@@ -76,11 +76,9 @@ const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
 @export var stair_sidescroller_coords := Vector2i(-2, -5)
 @export var pre_boss_room_coords := Vector2i(2, -3)
 @export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
-@export var stair_room17_spawn_position := Vector2(112.0, 144.0)
+@export var stair_room17_spawn_position := Vector2(120.0, 152.0)
 @export var stair_sidescroller_ladder_rect := Rect2(48.0, 0.0, 16.0, 18.0)
-@export var stair_sidescroller_ladder_start := Vector2(56.0, 64.0)
 @export var stair_sidescroller_ladder_end := Vector2(56.0, 152.0)
-@export var stair_ladder_walk_duration := 0.35
 @export var death_flash_duration := 1.0
 @export var death_spin_duration := 1.5
 @export var death_map_fade_duration := 0.8
@@ -397,11 +395,9 @@ func _run_stair_transition_to_sidescroller() -> void:
 
 	await _fade_gameplay_to_black()
 	_move_to_room_coords(stair_sidescroller_coords)
-	player.position = stair_sidescroller_ladder_start
+	player.position = stair_sidescroller_ladder_end
 	player.visible = true
-	player.set_scripted_walk_direction(Vector2.DOWN)
 	await _fade_gameplay_from_black()
-	await _tween_node_property(player, "position", stair_sidescroller_ladder_end, stair_ladder_walk_duration)
 
 	player.set_scripted_walk_direction(Vector2.ZERO)
 	player.set_controls_enabled(true)
@@ -428,8 +424,6 @@ func _run_stair_transition_to_room17() -> void:
 	_hide_all_transient_room_drops()
 	_set_player_collision_enabled(false)
 	player.set_controls_enabled(false)
-	player.set_scripted_walk_direction(Vector2.UP)
-	await _tween_node_property(player, "position", stair_sidescroller_ladder_start, stair_ladder_walk_duration)
 
 	player.visible = false
 	player.set_scripted_walk_direction(Vector2.ZERO)
