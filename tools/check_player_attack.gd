@@ -3,6 +3,7 @@ extends SceneTree
 const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
 const ATTACK_TEXTURE_PATH := "res://assets/placeholders/woodsword_attack_sprites.png"
 const WALK_TEXTURE_PATH := "res://assets/placeholders/hero_basic_movement.png"
+const SWORD_SWING_SFX_PATH := "res://assets/placeholders/audio/sfx/sword_slash.wav"
 const POSITION_TOLERANCE := 0.01
 
 
@@ -22,10 +23,14 @@ func _initialize() -> void:
 
 	var player := root.get_node("Player") as CharacterBody2D
 	var sprite := player.get_node("Sprite") as Sprite2D
+	var audio_manager := get_root().get_node_or_null("AudioManager")
 	player.set("attack_frame_duration", 0.01)
+	player.set("health_halves", int(player.call("get_max_health_halves")) - 1)
 	player.call("set_controls_enabled", true)
 	player.call("set_scripted_walk_direction", Vector2.RIGHT)
 	player.call("set_scripted_walk_direction", Vector2.ZERO)
+	if audio_manager != null and audio_manager.has_method("stop_all"):
+		audio_manager.call("stop_all")
 
 	var start_position := player.position
 	if not bool(player.call("try_attack")):
@@ -36,6 +41,7 @@ func _initialize() -> void:
 	var passed := bool(player.call("is_attack_locked"))
 	passed = passed and _texture_path_matches(sprite.texture, ATTACK_TEXTURE_PATH)
 	passed = passed and not sprite.flip_h
+	passed = passed and _audio_stream_loaded(audio_manager, SWORD_SWING_SFX_PATH)
 
 	await physics_frame
 
@@ -85,6 +91,22 @@ func _initialize() -> void:
 
 func _texture_path_matches(texture: Texture2D, expected_path: String) -> bool:
 	return texture != null and texture.resource_path == expected_path
+
+
+func _audio_stream_loaded(audio_manager: Node, expected_path: String) -> bool:
+	if audio_manager == null:
+		return false
+
+	for child in audio_manager.get_children():
+		if not child is AudioStreamPlayer:
+			continue
+		if not child.name.begins_with("SoundEffectPlayer"):
+			continue
+		var player := child as AudioStreamPlayer
+		if player.stream != null and player.stream.resource_path == expected_path:
+			return true
+
+	return false
 
 
 func _fail(root: Node, message: String) -> void:

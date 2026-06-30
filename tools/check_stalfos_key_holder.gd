@@ -5,6 +5,7 @@ const ROOM3_COORDS := Vector2i(1, 0)
 const ROOM15_COORDS := Vector2i(0, -4)
 const APPEARING_STATE := 1
 const WALKING_STATE := 2
+const REWARD_APPEARS_SFX_PATH := "res://assets/placeholders/audio/sfx/reward_appears.wav"
 const FRAME_LIMIT := 120
 
 
@@ -107,6 +108,10 @@ func _check_room_key_holder(dungeon: Node, room_coords: Vector2i, numbered_names
 
 	await _wait_for_hit_invincibility_clear(holder)
 
+	var audio_manager := dungeon.get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method("stop_all"):
+		audio_manager.call("stop_all")
+
 	holder.call("receive_player_attack", null, 1)
 	await process_frame
 
@@ -119,6 +124,9 @@ func _check_room_key_holder(dungeon: Node, room_coords: Vector2i, numbered_names
 		return false
 	if held_key.visible:
 		_fail(dungeon, "Held key sprite should hide after the Stalfos drops its key.")
+		return false
+	if _audio_stream_loaded(audio_manager, REWARD_APPEARS_SFX_PATH):
+		_fail(dungeon, "Held-key Stalfos drops should not play the map reward-appears sound.")
 		return false
 
 	var expected_position: Vector2 = (holder as Node2D).global_position + holder.get("held_key_offset")
@@ -176,6 +184,22 @@ func _show_room(dungeon: Node, room_coords: Vector2i) -> Node:
 func _held_key_matches_holder_position(holder: Node2D, held_key: Sprite2D) -> bool:
 	var expected_position: Vector2 = holder.global_position + holder.get("held_key_offset")
 	return held_key.global_position.distance_to(expected_position) <= 0.01
+
+
+func _audio_stream_loaded(audio_manager: Node, expected_path: String) -> bool:
+	if audio_manager == null:
+		return false
+
+	for child in audio_manager.get_children():
+		if not child is AudioStreamPlayer:
+			continue
+		if not child.name.begins_with("SoundEffectPlayer"):
+			continue
+		var player := child as AudioStreamPlayer
+		if player.stream != null and player.stream.resource_path == expected_path:
+			return true
+
+	return false
 
 
 func _count_enemy_loot_drops(room: Node) -> int:

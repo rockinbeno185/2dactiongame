@@ -782,8 +782,11 @@ func _start_attack() -> void:
 	attack_hit_targets.clear()
 	animation_time = 0.0
 	_update_attack_sprite()
-	if has_full_health() and _spawn_sword_beam():
+	var sword_beam_spawned := has_full_health() and _spawn_sword_beam()
+	if sword_beam_spawned:
 		_play_audio_manager_sound("play_sword_beam")
+	else:
+		_play_audio_manager_sound("play_sword_swing")
 	_apply_attack_hits()
 
 

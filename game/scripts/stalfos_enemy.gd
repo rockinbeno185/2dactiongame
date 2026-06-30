@@ -480,7 +480,6 @@ func _drop_held_key() -> void:
 		key_pickup.call("set_active", true)
 	elif key_pickup is CanvasItem:
 		(key_pickup as CanvasItem).visible = true
-	_play_audio_manager_sound("play_reward_appears")
 
 
 func _on_held_key_picked_up() -> void:

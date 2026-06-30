@@ -5,6 +5,7 @@ const PRE_BOSS_ROOM_COORDS := Vector2i(2, -3)
 const START_ROOM_COORDS := Vector2i(0, 0)
 const SFX_METHODS := [
 	"play_sword_beam",
+	"play_sword_swing",
 	"play_block_or_door",
 	"play_bomb_explode",
 	"play_boss_attack",

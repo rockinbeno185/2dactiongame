@@ -2,6 +2,7 @@ extends Node
 
 const DUNGEON_THEME_PATH := "res://assets/placeholders/audio/dungeon_theme_orchestral_placeholder.ogg"
 const TRIFORCE_FANFARE_PATH := "res://assets/placeholders/audio/triforce_fanfare_orchestral_placeholder.ogg"
+const SFX_SWORD_SWING_PATH := "res://assets/placeholders/audio/sfx/sword_slash.wav"
 const SFX_BEAM_SWORD_PATH := "res://assets/placeholders/audio/sfx/beam_saber_sword_slash.wav"
 const SFX_BLOCK_DOOR_PATH := "res://assets/placeholders/audio/sfx/block_push_door_open_close.wav"
 const SFX_BOMB_EXPLODE_PATH := "res://assets/placeholders/audio/sfx/bomb_explodes.wav"
@@ -75,6 +76,10 @@ func play_sound_effect(path: String) -> void:
 
 func play_sword_beam() -> void:
 	play_sound_effect(SFX_BEAM_SWORD_PATH)
+
+
+func play_sword_swing() -> void:
+	play_sound_effect(SFX_SWORD_SWING_PATH)
 
 
 func play_block_or_door() -> void:
