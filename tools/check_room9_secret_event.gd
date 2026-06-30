@@ -10,6 +10,7 @@ const EVENT_SOLIDS_PATH := NodePath("World/Room9Scene/Room/Events/Room9SecretEve
 const ROOM9_SCENE_PATH := NodePath("World/Room9Scene")
 const ROOM8_COORDS := Vector2i(-1, -3)
 const ROOM9_COORDS := Vector2i(-2, -3)
+const ROOM9_EAST_ENTRY_POSITION := Vector2(248.0, 80.0)
 const EXPECTED_TEXT := "EASTMOST PENINSULAIS THE SECRET."
 const EXPECTED_TOTAL_CHARACTERS := 32
 
@@ -160,10 +161,16 @@ func _check_collision_setup(event_solids: StaticBody2D, room9: Node) -> bool:
 		return false
 
 	var expected_shapes := {
-		"MessageGuard": Vector2(256.0, 48.0),
+		"MessageGuard": Vector2(160.0, 32.0),
 		"LeftFireBody": Vector2(16.0, 16.0),
 		"OldManBody": Vector2(16.0, 16.0),
 		"RightFireBody": Vector2(16.0, 16.0),
+	}
+	var expected_positions := {
+		"MessageGuard": Vector2(128.0, 56.0),
+		"LeftFireBody": Vector2(80.0, 72.0),
+		"OldManBody": Vector2(128.0, 72.0),
+		"RightFireBody": Vector2(176.0, 72.0),
 	}
 	for shape_name in expected_shapes.keys():
 		var collision_shape := event_solids.get_node_or_null(str(shape_name)) as CollisionShape2D
@@ -174,12 +181,16 @@ func _check_collision_setup(event_solids: StaticBody2D, room9: Node) -> bool:
 		if rectangle == null or rectangle.size != expected_shapes[shape_name]:
 			push_error("Room 9 " + str(shape_name) + " should use " + str(expected_shapes[shape_name]) + ", found " + str(rectangle.size if rectangle != null else null) + ".")
 			return false
+		if collision_shape.position != expected_positions[shape_name]:
+			push_error("Room 9 " + str(shape_name) + " should be at " + str(expected_positions[shape_name]) + ", found " + str(collision_shape.position) + ".")
+			return false
 
 	if (
 		_collision_is_blocked(room9, Vector2(80.0, 92.0), Vector2.UP * 24.0)
 		or _collision_is_blocked(room9, Vector2(128.0, 92.0), Vector2.UP * 24.0)
 		or _collision_is_blocked(room9, Vector2(176.0, 92.0), Vector2.UP * 24.0)
 		or _collision_is_blocked(room9, Vector2(128.0, 68.0), Vector2.UP * 24.0)
+		or _collision_is_blocked(room9, ROOM9_EAST_ENTRY_POSITION, Vector2.LEFT * 4.0)
 	):
 		push_error("Room 9 event collision should sleep while the old-man room is inactive.")
 		return false
@@ -193,6 +204,7 @@ func _check_collision_blocks(room9: Node) -> bool:
 		and _collision_blocks(room9, Vector2(128.0, 92.0), Vector2.UP * 24.0, "old man")
 		and _collision_blocks(room9, Vector2(176.0, 92.0), Vector2.UP * 24.0, "right fire")
 		and _collision_blocks(room9, Vector2(128.0, 68.0), Vector2.UP * 24.0, "top message strip")
+		and _collision_allows(room9, ROOM9_EAST_ENTRY_POSITION, Vector2.LEFT * 4.0, "east doorway entry lane")
 	)
 
 
@@ -201,6 +213,14 @@ func _collision_blocks(room9: Node, body_position: Vector2, motion: Vector2, lab
 		return true
 
 	push_error("Room 9 " + label + " collision should block the player.")
+	return false
+
+
+func _collision_allows(room9: Node, body_position: Vector2, motion: Vector2, label: String) -> bool:
+	if not _collision_is_blocked(room9, body_position, motion):
+		return true
+
+	push_error("Room 9 " + label + " should stay open for room transitions.")
 	return false
 
 

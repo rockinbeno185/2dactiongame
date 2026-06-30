@@ -8,6 +8,7 @@ const DUNGEON_EVENT_DOOR_PATH := "World/Room8Scene/Room/Blockers/LockedWestEvent
 const EVENT_BLOCKER_ID := "room_8_west_push_block_door"
 const ROOM8_COORDS := Vector2i(-1, -3)
 const ROOM9_COORDS := Vector2i(-2, -3)
+const ROOM10_COORDS := Vector2i(0, -3)
 const FRAME_LIMIT := 120
 const EXPECTED_SLIDE_DURATION := 0.52
 const EXPECTED_BLOCK_REGIONS := {
@@ -39,6 +40,9 @@ func _initialize() -> void:
 	room.free()
 
 	if not await _check_open_west_door_transitions_to_room9():
+		quit(1)
+		return
+	if not await _check_open_east_door_transitions_to_room10():
 		quit(1)
 		return
 
@@ -178,6 +182,53 @@ func _check_open_west_door_transitions_to_room9() -> bool:
 	if not transitioned:
 		return _fail(dungeon, "Opened Room 8 west door should let Link scroll into Room 9.")
 
+	await physics_frame
+	await physics_frame
+	if _player_movement_blocked(player, Vector2.LEFT * 4.0):
+		return _fail(dungeon, "Link should not be trapped in Room 9's east doorway after entering from Room 8.")
+
+	dungeon.free()
+	return true
+
+
+func _check_open_east_door_transitions_to_room10() -> bool:
+	var scene := load(DUNGEON_SCENE_PATH) as PackedScene
+	var dungeon := scene.instantiate()
+	dungeon.set("play_start_intro", false)
+	dungeon.set("room_slide_duration", 0.01)
+	dungeon.set("scroll_pause_duration", 0.0)
+	root.add_child(dungeon)
+	await process_frame
+	await process_frame
+
+	dungeon.call("_move_to_room_coords", ROOM8_COORDS)
+	await physics_frame
+	await physics_frame
+
+	var player := dungeon.get_node("Player") as Node2D
+	player.position = Vector2(244, 144)
+
+	var event := InputEventKey.new()
+	event.keycode = KEY_RIGHT
+	event.pressed = true
+	Input.parse_input_event(event)
+
+	var transitioned := await _wait_for_room_coords(dungeon, ROOM10_COORDS)
+
+	event.pressed = false
+	Input.parse_input_event(event)
+
+	if not transitioned:
+		var current_coords := Vector2i(int(dungeon.get("current_room_x")), int(dungeon.get("current_room_y")))
+		return _fail(
+			dungeon,
+			"Room 8 east doorway should stay passable when it is visibly open. Current room "
+			+ str(current_coords)
+			+ ", player "
+			+ str(player.position)
+			+ "."
+		)
+
 	dungeon.free()
 	return true
 
@@ -221,6 +272,14 @@ func _wait_for_room_coords(dungeon: Node, expected_coords: Vector2i) -> bool:
 		frame_limit -= 1
 
 	return false
+
+
+func _player_movement_blocked(player: Node2D, motion: Vector2) -> bool:
+	var character := player as CharacterBody2D
+	if character == null:
+		return false
+
+	return character.test_move(character.global_transform, motion)
 
 
 func _fail(room: Node, message: String) -> bool:

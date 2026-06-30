@@ -12,6 +12,7 @@ const VERTICAL_DOOR_OPENING_MAX_X := 144.0
 const PLAYER_ONLY_SOLID_LAYER := 2
 const ENEMY_ONLY_SOLID_LAYER := 4
 const ACTOR_ONLY_SOLID_LAYER := PLAYER_ONLY_SOLID_LAYER | ENEMY_ONLY_SOLID_LAYER
+const SIDE_DOOR_EXTRA_CLEARANCE_COLUMNS := 1
 
 var player_only_collision_root: StaticBody2D
 var enemy_only_collision_root: StaticBody2D
@@ -29,7 +30,7 @@ func _build_collision() -> void:
 		return
 
 	for cell in tile_map.get_used_cells():
-		if collision_clearance_cells.has(cell):
+		if _is_collision_clearance_cell(cell):
 			continue
 		var source_id := tile_map.get_cell_source_id(cell)
 		var atlas_coords := tile_map.get_cell_atlas_coords(cell)
@@ -43,6 +44,23 @@ func _build_collision() -> void:
 			_add_tile_collision(cell)
 
 	_add_outer_bounds()
+
+
+func _is_collision_clearance_cell(cell: Vector2i) -> bool:
+	if collision_clearance_cells.has(cell):
+		return true
+
+	var room_columns := int(TileRules.ROOM_SIZE.x / TileRules.TILE_SIZE)
+	for clearance_cell in collision_clearance_cells:
+		if clearance_cell.y != cell.y:
+			continue
+
+		if clearance_cell.x <= SIDE_DOOR_EXTRA_CLEARANCE_COLUMNS and cell.x == clearance_cell.x + SIDE_DOOR_EXTRA_CLEARANCE_COLUMNS:
+			return true
+		if clearance_cell.x >= room_columns - 1 - SIDE_DOOR_EXTRA_CLEARANCE_COLUMNS and cell.x == clearance_cell.x - SIDE_DOOR_EXTRA_CLEARANCE_COLUMNS:
+			return true
+
+	return false
 
 
 func _get_tile_map() -> TileMapLayer:

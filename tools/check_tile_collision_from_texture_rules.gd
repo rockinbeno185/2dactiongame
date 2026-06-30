@@ -88,7 +88,7 @@ func _check_room_tiles(room_name: String, tiles: TileMapLayer, solids: StaticBod
 	var clearance_cells: Array = solids.get("collision_clearance_cells")
 
 	for cell in tiles.get_used_cells():
-		if clearance_cells.has(cell):
+		if _solids_clears_cell(solids, clearance_cells, cell):
 			continue
 		var source_id := tiles.get_cell_source_id(cell)
 		var atlas_coords := tiles.get_cell_atlas_coords(cell)
@@ -109,6 +109,15 @@ func _check_room_tiles(room_name: String, tiles: TileMapLayer, solids: StaticBod
 			return false
 
 	return true
+
+
+func _solids_clears_cell(solids: StaticBody2D, clearance_cells: Array, cell: Vector2i) -> bool:
+	if clearance_cells.has(cell):
+		return true
+	if solids.has_method("_is_collision_clearance_cell"):
+		return bool(solids.call("_is_collision_clearance_cell", cell))
+
+	return false
 
 
 func _direct_tile_collision_centers(root_node: Node) -> Dictionary:
