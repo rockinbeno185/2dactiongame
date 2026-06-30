@@ -63,7 +63,7 @@ enum BossState {
 @export var contact_rect := Rect2(Vector2(-16.0, -16.0), Vector2(32.0, 32.0))
 @export var mouth_offset := Vector2(-13.0, -7.0)
 @export var drops_heart_container := true
-@export var heart_container_position := Vector2(198.0, 92.0)
+@export var heart_container_position := Vector2(208.0, 88.0)
 @export var heart_container_pickup_id := "room_13_boss_heart_container"
 
 @onready var sprite: Sprite2D = $Sprite
@@ -267,6 +267,7 @@ func _update_attacking(delta: float) -> void:
 
 func _enter_dying() -> void:
 	_clear_fireballs()
+	_set_pre_boss_roar_active(false)
 	state = BossState.DYING
 	death_time = 0.0
 	_reset_damage_palette()
@@ -369,6 +370,12 @@ func _play_audio_manager_sound(method_name: String) -> void:
 	var audio_manager := get_node_or_null("/root/AudioManager")
 	if audio_manager != null and audio_manager.has_method(method_name):
 		audio_manager.call(method_name)
+
+
+func _set_pre_boss_roar_active(is_active: bool) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method("set_pre_boss_roar_active"):
+		audio_manager.call("set_pre_boss_roar_active", is_active)
 
 
 func _setup_damage_palette_material() -> void:

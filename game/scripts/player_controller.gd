@@ -725,7 +725,12 @@ func _apply_side_scroller_lane() -> void:
 
 
 func _is_inside_side_scroller_ladder() -> bool:
-	return side_scroller_ladder_rect.has_point(position)
+	return (
+		position.x >= side_scroller_ladder_rect.position.x
+		and position.x <= side_scroller_ladder_rect.end.x
+		and position.y >= side_scroller_ladder_rect.position.y
+		and position.y <= side_scroller_ladder_rect.end.y
+	)
 
 
 func _update_walk_sprite(input_vector: Vector2, delta: float) -> void:

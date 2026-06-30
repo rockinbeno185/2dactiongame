@@ -78,6 +78,7 @@ const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
 @export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
 @export var stair_room17_spawn_position := Vector2(120.0, 152.0)
 @export var stair_sidescroller_ladder_rect := Rect2(48.0, 0.0, 16.0, 18.0)
+@export var stair_sidescroller_ladder_start := Vector2(56.0, 78.0)
 @export var stair_sidescroller_ladder_end := Vector2(56.0, 152.0)
 @export var death_flash_duration := 1.0
 @export var death_spin_duration := 1.5
@@ -85,10 +86,12 @@ const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
 @export var death_poof_frame_duration := 0.15
 @export var death_black_hold_duration := 0.45
 @export var death_red_overlay_alpha := 0.55
-@export var triforce_pickup_hold_duration := 1.0
-@export var triforce_pre_flash_hold_duration := 1.0
+@export var triforce_pickup_hold_duration := 1.3
+@export var triforce_pre_flash_hold_duration := 1.2
 @export var triforce_flash_count := 3
-@export var triforce_wipe_duration := 1.0
+@export var triforce_flash_visible_duration := 0.24
+@export var triforce_flash_gap_duration := 0.24
+@export var triforce_wipe_duration := 1.4
 
 @onready var world: Node2D = get_node(world_path)
 @onready var player = get_node(player_path)
@@ -395,7 +398,7 @@ func _run_stair_transition_to_sidescroller() -> void:
 
 	await _fade_gameplay_to_black()
 	_move_to_room_coords(stair_sidescroller_coords)
-	player.position = stair_sidescroller_ladder_end
+	player.position = stair_sidescroller_ladder_start
 	player.visible = true
 	await _fade_gameplay_from_black()
 
@@ -703,7 +706,6 @@ func _run_triforce_demo_end_sequence(pickup: Node) -> void:
 	_set_triforce_white_flash_visible(false)
 	_set_triforce_final_black_visible(false)
 
-	_center_player_on_pickup(pickup)
 	if player.has_method("set_controls_enabled"):
 		player.set_controls_enabled(false)
 	if player.has_method("set_menu_paused"):
@@ -760,14 +762,6 @@ func _play_audio_manager_sound(method_name: String) -> void:
 		audio_manager.call(method_name)
 
 
-func _center_player_on_pickup(pickup: Node) -> void:
-	var pickup_2d := pickup as Node2D
-	if pickup_2d == null:
-		return
-
-	player.position = pickup_2d.global_position
-
-
 func _hold_triforce_pose_for_duration(pickup: Node, duration: float) -> void:
 	var elapsed := 0.0
 	while elapsed < duration:
@@ -780,12 +774,10 @@ func _hold_triforce_pose_for_duration(pickup: Node, duration: float) -> void:
 func _play_triforce_white_flashes(pickup: Node) -> void:
 	for _flash_index in range(maxi(triforce_flash_count, 0)):
 		_set_triforce_white_flash_visible(true)
-		await get_tree().process_frame
-		_advance_triforce_hold_frame(pickup, get_process_delta_time())
+		await _hold_triforce_pose_for_duration(pickup, triforce_flash_visible_duration)
 		_set_triforce_white_flash_visible(false)
 		triforce_flashes_completed += 1
-		await get_tree().process_frame
-		_advance_triforce_hold_frame(pickup, get_process_delta_time())
+		await _hold_triforce_pose_for_duration(pickup, triforce_flash_gap_duration)
 
 
 func _play_triforce_closing_wipe(pickup: Node) -> void:
@@ -1390,7 +1382,7 @@ func _should_enter_sidescroller_stairs() -> bool:
 	if Vector2i(current_room_x, current_room_y) != stair_room17_coords:
 		return false
 
-	return stair_room17_rect.has_point(_get_player_room_local_position())
+	return _rect_has_point_inclusive(stair_room17_rect, _get_player_room_local_position())
 
 
 func _should_leave_sidescroller_stairs() -> bool:
@@ -1399,11 +1391,20 @@ func _should_leave_sidescroller_stairs() -> bool:
 	if not _up_pressed():
 		return false
 
-	return stair_sidescroller_ladder_rect.has_point(_get_player_room_local_position())
+	return _rect_has_point_inclusive(stair_sidescroller_ladder_rect, _get_player_room_local_position())
 
 
 func _get_player_room_local_position() -> Vector2:
 	return Vector2(player.position.x, player.position.y - HUD_HEIGHT)
+
+
+func _rect_has_point_inclusive(rect: Rect2, point: Vector2) -> bool:
+	return (
+		point.x >= rect.position.x
+		and point.x <= rect.end.x
+		and point.y >= rect.position.y
+		and point.y <= rect.end.y
+	)
 
 
 func _get_entry_position(direction: Vector2i) -> Vector2:

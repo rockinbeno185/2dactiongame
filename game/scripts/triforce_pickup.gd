@@ -16,6 +16,7 @@ const HOLD_POSE_SPRITE_POSITION := Vector2(0.0, -7.0)
 @export var pickup_body_name := "Player"
 @export var dungeon_state_path := NodePath("/root/DungeonState")
 @export var blink_interval := 0.12
+@export var pickup_center_tolerance := 4.0
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -127,6 +128,10 @@ func _body_can_pick_up(body: Node) -> bool:
 		return false
 	if body.has_method("is_dead_or_dying") and bool(body.call("is_dead_or_dying")):
 		return false
+	if body is Node2D:
+		var body_2d := body as Node2D
+		if body_2d.global_position.distance_to(global_position) > maxf(pickup_center_tolerance, 0.0):
+			return false
 
 	return true
 

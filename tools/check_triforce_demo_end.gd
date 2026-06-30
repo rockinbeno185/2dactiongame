@@ -26,6 +26,8 @@ func _initialize() -> void:
 	dungeon.set("play_start_intro", false)
 	dungeon.set("triforce_pickup_hold_duration", 0.05)
 	dungeon.set("triforce_pre_flash_hold_duration", 0.05)
+	dungeon.set("triforce_flash_visible_duration", 0.03)
+	dungeon.set("triforce_flash_gap_duration", 0.03)
 	dungeon.set("triforce_wipe_duration", 0.10)
 	root.add_child(dungeon)
 
@@ -107,6 +109,11 @@ func _check_triforce_demo_sequence(dungeon: Node) -> bool:
 
 	if not sword_slot.visible or not secondary_slot.visible:
 		return _fail(dungeon, "A and B item slots should be visible before collecting the Triforce.")
+
+	player.position = pickup.global_position + Vector2(0.0, 8.0)
+	await physics_frame
+	if bool(dungeon.get("demo_ending_active")) or not pickup.visible:
+		return _fail(dungeon, "Triforce should not collect from edge contact before Link walks onto it.")
 
 	player.position = pickup.global_position
 	await physics_frame

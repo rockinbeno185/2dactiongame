@@ -7,6 +7,7 @@ const ROOM18_COORDS := Vector2i(-2, -5)
 const ROOM17_WORLD_POSITION := Vector2(256, 880)
 const ROOM17_STAIR_POSITION := Vector2(132, 152)
 const ROOM17_RETURN_POSITION := Vector2(120, 152)
+const ROOM18_LADDER_START_POSITION := Vector2(56, 78)
 const ROOM18_LADDER_END_POSITION := Vector2(56, 152)
 const ROOM18_PLATFORM_TEST_POSITION := Vector2(136, 152)
 const SIDESCROLLER_START_MENU_MAP_CELL := "StartMenu/StartMenuMapCell1_0"
@@ -71,8 +72,8 @@ func _check_room17_to_room18(dungeon: Node) -> bool:
 		return _fail(dungeon, "Room 17 stairs did not move to Room 18.")
 	if not player.visible:
 		return _fail(dungeon, "Player should be visible after entering Room 18.")
-	if player.position != ROOM18_LADDER_END_POSITION:
-		return _fail(dungeon, "Player should finish walking down from the Room 18 ladder.")
+	if player.position != ROOM18_LADDER_START_POSITION:
+		return _fail(dungeon, "Player should enter Room 18 at the top of the ladder.")
 
 	return true
 
@@ -114,15 +115,33 @@ func _check_room18_stays_off_maps(dungeon: Node) -> bool:
 
 func _check_room18_lane_clamp(dungeon: Node) -> bool:
 	var player := dungeon.get_node("Player") as Node2D
-	player.position = Vector2(56.0, 104.0)
+	player.position = ROOM18_LADDER_START_POSITION
 	await physics_frame
-	if player.position.y != 104.0:
-		return _fail(dungeon, "Room 18 ladder column should not snap Link; only off-lane brick walking should be clamped.")
+	if player.position != ROOM18_LADDER_START_POSITION:
+		return _fail(
+			dungeon,
+			"Room 18 ladder column should not snap Link; found "
+			+ str(player.position)
+			+ " with ladder rect "
+			+ str(player.get("side_scroller_ladder_rect"))
+			+ "."
+		)
+
+	var event := InputEventKey.new()
+	event.keycode = KEY_DOWN
+	event.pressed = true
+	Input.parse_input_event(event)
+	for _frame in range(8):
+		await physics_frame
+	event.pressed = false
+	Input.parse_input_event(event)
+	if player.position.y <= ROOM18_LADDER_START_POSITION.y:
+		return _fail(dungeon, "Room 18 ladder should let Link walk down with normal player input.")
 
 	player.position = ROOM18_PLATFORM_TEST_POSITION + Vector2(0.0, 1.0)
 	await physics_frame
 
-	var event := InputEventKey.new()
+	event = InputEventKey.new()
 	event.keycode = KEY_DOWN
 	event.pressed = true
 	Input.parse_input_event(event)

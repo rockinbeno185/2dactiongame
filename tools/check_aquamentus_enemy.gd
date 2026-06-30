@@ -9,7 +9,7 @@ const ROOM13_DOOR_PATH := "World/Room13_boss_scene/Room/Blockers/LockedEastBossD
 const ROOM13_HEART_CONTAINER_PATH := "World/Room13_boss_scene/Room/Pickups/HeartContainer"
 const HEART_CONTAINER_PICKUP_ID := "room_13_boss_heart_container"
 const HEART_FULL_RECT := Rect2(19.0, 1.0, 7.0, 8.0)
-const HEART_CONTAINER_POSITION := Vector2(198.0, 92.0)
+const HEART_CONTAINER_POSITION := Vector2(208.0, 88.0)
 const APPEARING_STATE := 1
 const SHUFFLING_STATE := 2
 const ATTACKING_STATE := 3
@@ -193,8 +193,19 @@ func _check_room13_placement_and_boss_lock() -> bool:
 	if int(boss.get("state")) != APPEARING_STATE:
 		return _fail(dungeon, "Aquamentus should start Room 13 with the enemy poof.")
 
+	var audio_manager := dungeon.get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method("set_pre_boss_roar_active"):
+		audio_manager.call("set_pre_boss_roar_active", true)
+
 	boss.set("death_frame_duration", 0.01)
 	boss.call("receive_player_attack", null, 99)
+	if audio_manager != null and bool(audio_manager.get("pre_boss_roar_active")):
+		return _fail(dungeon, "Aquamentus defeat should shut off the pre-boss roar.")
+	var roar_player: AudioStreamPlayer = null
+	if audio_manager != null:
+		roar_player = audio_manager.get_node_or_null("PreBossRoarPlayer") as AudioStreamPlayer
+	if roar_player != null and roar_player.playing:
+		return _fail(dungeon, "Aquamentus defeat should stop the active pre-boss roar player.")
 	if not await _wait_for_state(boss, DEAD_STATE):
 		return _fail(dungeon, "Aquamentus did not finish its death sequence.")
 	if not await _wait_for_door_open(door):

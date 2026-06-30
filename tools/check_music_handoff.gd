@@ -33,6 +33,8 @@ func _initialize() -> void:
 	dungeon.set("play_start_intro", false)
 	dungeon.set("triforce_pickup_hold_duration", 0.05)
 	dungeon.set("triforce_pre_flash_hold_duration", 0.05)
+	dungeon.set("triforce_flash_visible_duration", 0.03)
+	dungeon.set("triforce_flash_gap_duration", 0.03)
 	dungeon.set("triforce_wipe_duration", 0.10)
 	root.add_child(dungeon)
 
