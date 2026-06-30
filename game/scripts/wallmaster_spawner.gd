@@ -8,11 +8,11 @@ const TILE_SIZE := 16.0
 
 @export var pool_size := 8
 @export var active_limit := 2
-@export var spawn_timer_range := Vector2(1.2, 2.0)
+@export var spawn_timer_range := Vector2(0.65, 1.15)
 @export var room_bounds := Rect2(Vector2.ZERO, Vector2(256.0, 176.0))
-@export var trigger_margin := 24.0
+@export var trigger_margin := 256.0
 @export var edge_spawn_padding := 24.0
-@export var require_player_motion := true
+@export var require_player_motion := false
 
 var rng := RandomNumberGenerator.new()
 var wallmasters: Array[Node] = []

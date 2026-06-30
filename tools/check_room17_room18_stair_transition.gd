@@ -6,7 +6,7 @@ const ROOM17_COORDS := Vector2i(-1, -5)
 const ROOM18_COORDS := Vector2i(-2, -5)
 const ROOM17_WORLD_POSITION := Vector2(256, 880)
 const ROOM17_STAIR_POSITION := Vector2(132, 152)
-const ROOM17_RETURN_POSITION := Vector2(132, 168)
+const ROOM17_RETURN_POSITION := Vector2(120, 168)
 const ROOM18_LADDER_EXIT_POSITION := Vector2(56, 72)
 const ROOM18_LADDER_END_POSITION := Vector2(56, 88)
 const SIDESCROLLER_START_MENU_MAP_CELL := "StartMenu/StartMenuMapCell1_0"
@@ -119,7 +119,7 @@ func _check_room18_to_room17(dungeon: Node) -> bool:
 	if Vector2i(int(dungeon.get("current_room_x")), int(dungeon.get("current_room_y"))) != ROOM17_COORDS:
 		return _fail(dungeon, "Room 18 ladder did not return to Room 17.")
 	if player.position != ROOM17_RETURN_POSITION:
-		return _fail(dungeon, "Player should reappear just below the Room 17 stair tile.")
+		return _fail(dungeon, "Player should reappear left of the Room 17 stair tile.")
 	for _frame in range(8):
 		await physics_frame
 	if Vector2i(int(dungeon.get("current_room_x")), int(dungeon.get("current_room_y"))) != ROOM17_COORDS:

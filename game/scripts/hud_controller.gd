@@ -62,7 +62,7 @@ const START_MENU_SELECTOR_BLUE_RECT := Rect2(16.0, 0.0, 16.0, 16.0)
 const START_MENU_SELECTOR_FLASH_INTERVAL := 0.18
 const START_MENU_MAP_CELL_SIZE := Vector2(8.0, 8.0)
 const START_MENU_MAP_ORIGIN := Vector2(128.0, 103.0)
-const START_MENU_MARKER_OFFSET := Vector2(0.0, 2.0)
+const START_MENU_MARKER_OFFSET := Vector2.ZERO
 const START_MENU_MAP_DOOR_RIGHT := 1
 const START_MENU_MAP_DOOR_LEFT := 2
 const START_MENU_MAP_DOOR_DOWN := 4
@@ -77,6 +77,7 @@ const START_MENU_MAP_ICON_POSITION := Vector2(48.0, 119.0)
 const START_MENU_COMPASS_ICON_POSITION := Vector2(44.0, 159.0)
 const START_MENU_COMPASS_ICON_OFFSET := Vector2(2.0, 2.0)
 const BOMB_ICON_VERTICAL_OFFSET := Vector2(0.0, 1.0)
+const GAMEPLAY_ARROW_ICON_OFFSET := Vector2(-2.0, 0.0)
 
 var dynamic_sprites: Array[CanvasItem] = []
 var heart_sprites: Array[Sprite2D] = []
@@ -462,7 +463,7 @@ func _configure_gameplay_secondary_icon(item_id: String) -> void:
 			secondary_item_slot_sprite.texture = HUD_BOW_ARROW_TEXTURE
 			secondary_item_slot_sprite.region_enabled = true
 			secondary_item_slot_sprite.region_rect = BOW_ARROW_ARROW_RECT
-			secondary_item_slot_sprite.position = secondary_slot_position
+			secondary_item_slot_sprite.position = secondary_slot_position + GAMEPLAY_ARROW_ICON_OFFSET
 		_:
 			secondary_item_slot_sprite.texture = HUD_BOMB_TEXTURE
 			secondary_item_slot_sprite.region_enabled = false

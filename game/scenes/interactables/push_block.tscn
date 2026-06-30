@@ -13,7 +13,7 @@ size = Vector2(4, 12)
 size = Vector2(12, 4)
 
 [node name="PushBlock" type="StaticBody2D"]
-z_index = 12
+z_index = 9
 script = ExtResource("2_script")
 
 [node name="TopLeft" type="Sprite2D" parent="."]

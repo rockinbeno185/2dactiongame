@@ -36,6 +36,7 @@ const DAMAGE_BLUE_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
 const ENEMY_EXIT_BOUNDS_COLLISION_MASK := 4
+const ENEMY_COLLISION_LAYER := 8
 const DOWN_FRAME := 0
 const UP_FRAME := 1
 const SIDE_FRAME := 2
@@ -53,9 +54,9 @@ enum EnemyState {
 }
 
 @export var appear_frame_duration := 0.08
-@export var move_speed := 72.0
+@export var move_speed := 36.0
 @export var travel_blocks_range := Vector2(1.5, 3.5)
-@export var walk_frames_per_second := 6.0
+@export var walk_frames_per_second := 4.0
 @export var attack_interval_range := Vector2(2.0, 4.0)
 @export var death_frame_duration := 0.05
 @export var contact_damage_halves := 1
@@ -68,9 +69,10 @@ enum EnemyState {
 @export var damage_palette_frame_duration := 0.06
 @export var boomerang_launch_offset := 10.0
 @export var boomerang_outward_tiles := 4.0
-@export var boomerang_flight_speed := 96.0
-@export var boomerang_return_speed := 112.0
+@export var boomerang_flight_speed := 80.0
+@export var boomerang_return_speed := 88.0
 @export var boomerang_pause_duration := 0.12
+@export var boomerang_max_active_duration := 2.0
 @export var boomerang_damage_halves := 2
 @export var random_drops_enabled := true
 
@@ -84,6 +86,7 @@ var move_direction := Vector2.ZERO
 var facing_direction := Vector2.DOWN
 var decision_time_remaining := 0.0
 var attack_time_remaining := 0.0
+var attack_time := 0.0
 var appear_time := 0.0
 var walk_time := 0.0
 var death_time := 0.0
@@ -103,8 +106,8 @@ func _ready() -> void:
 	spawn_position = position
 	health_units_remaining = maxi(health_units, 1)
 	rng.randomize()
-	collision_layer = 0
-	collision_mask = 1 | ENEMY_EXIT_BOUNDS_COLLISION_MASK
+	collision_layer = ENEMY_COLLISION_LAYER
+	collision_mask = 1 | ENEMY_EXIT_BOUNDS_COLLISION_MASK | ENEMY_COLLISION_LAYER
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
 	_setup_damage_palette_material()
@@ -120,6 +123,7 @@ func start_hidden() -> void:
 	facing_direction = Vector2.DOWN
 	decision_time_remaining = 0.0
 	attack_time_remaining = 0.0
+	attack_time = 0.0
 	appear_time = 0.0
 	walk_time = 0.0
 	death_time = 0.0
@@ -152,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		EnemyState.WALKING:
 			_update_walking(delta)
 		EnemyState.ATTACKING:
-			_update_attacking()
+			_update_attacking(delta)
 		EnemyState.KNOCKBACK:
 			_update_knockback(delta)
 		EnemyState.DYING:
@@ -276,6 +280,7 @@ func _enter_attacking() -> void:
 	velocity = Vector2.ZERO
 	move_direction = Vector2.ZERO
 	decision_time_remaining = 0.0
+	attack_time = 0.0
 	_set_attack_sprite_frame()
 	_spawn_boomerang()
 
@@ -283,9 +288,12 @@ func _enter_attacking() -> void:
 		_enter_walking(false, true)
 
 
-func _update_attacking() -> void:
+func _update_attacking(delta: float) -> void:
 	velocity = Vector2.ZERO
+	attack_time += delta
 	_set_attack_sprite_frame()
+	if _has_active_boomerang() and attack_time >= boomerang_max_active_duration:
+		_clear_boomerang()
 	if not _has_active_boomerang():
 		_enter_walking(false, true)
 
@@ -560,18 +568,14 @@ func _set_goriya_walk_frame(direction: Vector2, step_index: int) -> void:
 		Vector2(_get_direction_frame(direction) * GORIYA_FRAME_STEP_X, 0),
 		FRAME_SIZE
 	)
-
-	if step_index % WALK_FRAME_COUNT == 0:
-		sprite.position = Vector2.ZERO
-	else:
-		sprite.position = _get_walk_step_offset(direction)
+	sprite.position = Vector2.ZERO
 
 
 func _set_attack_sprite_frame() -> void:
 	if sprite.texture != GORIYA_TEXTURE:
 		sprite.texture = GORIYA_TEXTURE
 	sprite.position = Vector2.ZERO
-	sprite.flip_h = false
+	sprite.flip_h = facing_direction.x < 0.0
 	sprite.flip_v = false
 	sprite.rotation = 0.0
 	sprite.region_rect = Rect2(

@@ -82,6 +82,11 @@ func _check_room_key_holder(dungeon: Node, room_coords: Vector2i, numbered_names
 		_fail(dungeon, "StalfosTest should begin walking after the appear poof in room " + str(room_coords) + ".")
 		return false
 
+	holder.call("_spawn_random_drop")
+	if _count_enemy_loot_drops(room) != 0:
+		_fail(dungeon, "Held-key Stalfos should not be able to spawn an extra random drop.")
+		return false
+
 	holder.call("receive_player_attack", null, 1)
 	await physics_frame
 	if not held_key.visible:
@@ -108,6 +113,9 @@ func _check_room_key_holder(dungeon: Node, room_coords: Vector2i, numbered_names
 	var key_pickup := _find_active_key_pickup(room)
 	if key_pickup == null:
 		_fail(dungeon, "Stalfos key should become an active pickup after defeat in room " + str(room_coords) + ".")
+		return false
+	if _count_enemy_loot_drops(room) != 0:
+		_fail(dungeon, "Defeated held-key Stalfos should only drop its held key.")
 		return false
 	if held_key.visible:
 		_fail(dungeon, "Held key sprite should hide after the Stalfos drops its key.")
@@ -168,6 +176,25 @@ func _show_room(dungeon: Node, room_coords: Vector2i) -> Node:
 func _held_key_matches_holder_position(holder: Node2D, held_key: Sprite2D) -> bool:
 	var expected_position: Vector2 = holder.global_position + holder.get("held_key_offset")
 	return held_key.global_position.distance_to(expected_position) <= 0.01
+
+
+func _count_enemy_loot_drops(room: Node) -> int:
+	var count := 0
+	for drop in get_nodes_in_group("enemy_loot_drop"):
+		if is_instance_valid(drop) and _node_is_descendant_of(drop, room):
+			count += 1
+
+	return count
+
+
+func _node_is_descendant_of(node: Node, possible_parent: Node) -> bool:
+	var current := node.get_parent()
+	while current != null:
+		if current == possible_parent:
+			return true
+		current = current.get_parent()
+
+	return false
 
 
 func _find_active_key_pickup(room: Node) -> Node2D:

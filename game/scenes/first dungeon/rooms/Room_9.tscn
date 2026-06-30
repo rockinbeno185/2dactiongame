@@ -12,7 +12,7 @@
 size = Vector2(16, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_message_guard"]
-size = Vector2(256, 32)
+size = Vector2(256, 48)
 
 [node name="Room9" type="Node2D" unique_id=57402217]
 
@@ -35,7 +35,7 @@ tile_set = ExtResource("1_rmm61")
 [node name="Events" type="Node2D" parent="Room" unique_id=2117863370]
 
 [node name="Room9SecretEvent" type="Node2D" parent="Room/Events" unique_id=1321822520]
-z_index = 11
+z_index = 9
 script = ExtResource("3_secret_event")
 character_texture = ExtResource("5_old_man_fire")
 appear_texture = ExtResource("6_enemy_appear")
@@ -71,7 +71,7 @@ region_rect = Rect2(35, 2, 16, 16)
 [node name="EventSolids" type="StaticBody2D" parent="Room/Events/Room9SecretEvent" unique_id=779115842]
 
 [node name="MessageGuard" type="CollisionShape2D" parent="Room/Events/Room9SecretEvent/EventSolids" unique_id=1546524467]
-position = Vector2(128, 40)
+position = Vector2(128, 64)
 shape = SubResource("RectangleShape2D_message_guard")
 
 [node name="LeftFireBody" type="CollisionShape2D" parent="Room/Events/Room9SecretEvent/EventSolids" unique_id=1232774826]

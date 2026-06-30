@@ -112,6 +112,9 @@ func _check_setup(
 	if not event.is_in_group("room_enemy"):
 		push_error("Room 9 secret event should be in the room_enemy group so transitions trigger it.")
 		return false
+	if int(event.get("z_index")) >= 10:
+		push_error("Room 9 old-man actors should draw below the player instead of overlaying Link's head.")
+		return false
 	if not message.has_method("get_total_character_count"):
 		push_error("Room 9 message should use the sprite-font message script.")
 		return false
@@ -152,7 +155,7 @@ func _check_collision_setup(event_solids: StaticBody2D, room9: Node) -> bool:
 		return false
 
 	var expected_shapes := {
-		"MessageGuard": Vector2(256.0, 32.0),
+		"MessageGuard": Vector2(256.0, 48.0),
 		"LeftFireBody": Vector2(16.0, 16.0),
 		"OldManBody": Vector2(16.0, 16.0),
 		"RightFireBody": Vector2(16.0, 16.0),

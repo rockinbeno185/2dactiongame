@@ -15,6 +15,9 @@ func _initialize() -> void:
 	if not await _check_blade_trap_behavior():
 		quit(1)
 		return
+	if not await _check_opposing_traps_bounce():
+		quit(1)
+		return
 	if not await _check_room17_placement_and_lifecycle():
 		quit(1)
 		return
@@ -75,6 +78,47 @@ func _check_blade_trap_behavior() -> bool:
 	player.free()
 	wall.free()
 	trap.free()
+	return true
+
+
+func _check_opposing_traps_bounce() -> bool:
+	var scene := load(TRAP_SCENE_PATH) as PackedScene
+	if scene == null:
+		push_error("Could not load " + TRAP_SCENE_PATH + ".")
+		return false
+
+	var left_trap := scene.instantiate() as CharacterBody2D
+	var right_trap := scene.instantiate() as CharacterBody2D
+	left_trap.position = Vector2(64.0, 64.0)
+	right_trap.position = Vector2(112.0, 64.0)
+	root.add_child(left_trap)
+	root.add_child(right_trap)
+	await process_frame
+
+	for trap in [left_trap, right_trap]:
+		trap.set("attack_speed", 192.0)
+		trap.set("retract_speed", 48.0)
+		trap.call("appear")
+
+	var player := _make_player(Vector2(88.0, 64.0))
+	root.add_child(player)
+	await physics_frame
+
+	if not await _wait_for_state(left_trap, ATTACKING_STATE):
+		return _fail(left_trap, "Left blade trap should lunge toward Link.")
+	if not await _wait_for_state(right_trap, ATTACKING_STATE):
+		return _fail(right_trap, "Right blade trap should lunge toward Link.")
+	if int(left_trap.get("move_direction").x) <= 0 or int(right_trap.get("move_direction").x) >= 0:
+		return _fail(left_trap, "Opposing blade traps should both lunge toward Link.")
+
+	if not await _wait_for_state(left_trap, RETRACTING_STATE):
+		return _fail(left_trap, "Left blade trap should retract after hitting the opposing trap.")
+	if not await _wait_for_state(right_trap, RETRACTING_STATE):
+		return _fail(right_trap, "Right blade trap should retract after hitting the opposing trap.")
+
+	player.queue_free()
+	left_trap.queue_free()
+	right_trap.queue_free()
 	return true
 
 

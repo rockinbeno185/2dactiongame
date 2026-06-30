@@ -44,7 +44,7 @@ const DEATH_SPIN_DIRECTIONS := [
 	Vector2.UP,
 	Vector2.LEFT,
 ]
-const PLAYER_HURT_RECT := Rect2(Vector2(-5.0, -12.0), Vector2(10.0, 12.0))
+const PLAYER_HURT_RECT := Rect2(Vector2(-5.0, -14.0), Vector2(10.0, 14.0))
 const DAMAGE_PALETTE_PHASE_COUNT := 4
 const PLAYER_ONLY_SOLID_COLLISION_MASK := 2
 const DAMAGE_GRAY_BROWN := Color(252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0)

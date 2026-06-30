@@ -15,6 +15,13 @@ const DEATH_FRAME_SIZE := Vector2i(16, 16)
 const DEATH_FRAME_STEP_X := 16
 const DEATH_FRAME_COUNT := 4
 const HURT_RECT := Rect2(Vector2(-8.0, -8.0), Vector2(16.0, 16.0))
+const DAMAGE_PALETTE_PHASE_COUNT := 4
+const DAMAGE_FLASH_COLORS := [
+	Color.WHITE,
+	Color(0.72, 1.0, 1.0),
+	Color(1.0, 0.76, 0.45),
+	Color(0.66, 0.66, 1.0),
+]
 
 enum EnemyState {
 	HIDDEN,
@@ -40,6 +47,8 @@ enum EnemyState {
 @export var capture_speed := 112.0
 @export var capture_clear_y := -24.0
 @export var random_drops_enabled := true
+@export var hit_flash_duration := 0.28
+@export var damage_palette_frame_duration := 0.06
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -59,6 +68,8 @@ var knockback_stun_time_remaining := 0.0
 var state_after_knockback := EnemyState.RETURNING
 var captured_player: Node2D
 var capture_reported := false
+var hit_flash_time_remaining := 0.0
+var damage_palette_time := 0.0
 
 
 func _ready() -> void:
@@ -67,6 +78,7 @@ func _ready() -> void:
 	collision_mask = 0
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
+	sprite.modulate = Color.WHITE
 	_set_collision_enabled(false)
 	sleep()
 
@@ -82,6 +94,7 @@ func sleep() -> void:
 	pause_time_remaining = 0.0
 	animation_time = 0.0
 	death_time = 0.0
+	_reset_damage_palette()
 	knockback_direction = Vector2.ZERO
 	knockback_move_time_remaining = 0.0
 	knockback_stun_time_remaining = 0.0
@@ -101,6 +114,7 @@ func spawn_from_wall(start_position: Vector2, direction: Vector2) -> void:
 	position = wall_start_position
 	velocity = Vector2.ZERO
 	health_units_remaining = maxi(health_units, 1)
+	_reset_damage_palette()
 	captured_player = null
 	capture_reported = false
 	state = EnemyState.EMERGING
@@ -112,6 +126,8 @@ func spawn_from_wall(start_position: Vector2, direction: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_damage_palette(delta)
+
 	match state:
 		EnemyState.EMERGING:
 			_update_straight_motion(delta, 1.0)
@@ -177,6 +193,7 @@ func receive_player_attack(attacker: Node, damage_units := 1) -> void:
 		_enter_dying()
 		return
 
+	_start_damage_palette_cycle()
 	_enter_knockback(_get_knockback_direction(attacker))
 
 
@@ -272,6 +289,7 @@ func _enter_dying() -> void:
 	state = EnemyState.DYING
 	velocity = Vector2.ZERO
 	death_time = 0.0
+	_reset_damage_palette()
 	_set_collision_enabled(false)
 	_set_death_sprite_frame(0)
 
@@ -341,7 +359,7 @@ func _set_wallmaster_frame(frame_index: int) -> void:
 	sprite.position = Vector2.ZERO
 	sprite.flip_h = false
 	sprite.flip_v = false
-	rotation = 0.0
+	sprite.rotation = _get_sprite_rotation_for_direction(outward_direction)
 	sprite.region_rect = Rect2(
 		Vector2(clampi(frame_index, 0, FRAME_COUNT - 1) * FRAME_STEP_X, 0),
 		FRAME_SIZE
@@ -354,11 +372,59 @@ func _set_death_sprite_frame(frame_index: int) -> void:
 	sprite.position = Vector2.ZERO
 	sprite.flip_h = false
 	sprite.flip_v = false
-	rotation = 0.0
+	sprite.rotation = 0.0
 	sprite.region_rect = Rect2(
 		Vector2(frame_index * DEATH_FRAME_STEP_X, 0),
 		DEATH_FRAME_SIZE
 	)
+
+
+func _get_sprite_rotation_for_direction(direction: Vector2) -> float:
+	if direction == Vector2.UP:
+		return PI
+	if direction == Vector2.RIGHT:
+		return -PI * 0.5
+	if direction == Vector2.LEFT:
+		return PI * 0.5
+
+	return 0.0
+
+
+func _start_damage_palette_cycle() -> void:
+	hit_flash_time_remaining = maxf(hit_flash_duration, 0.0)
+	damage_palette_time = 0.0
+	_apply_damage_palette_phase(0)
+
+
+func _reset_damage_palette() -> void:
+	hit_flash_time_remaining = 0.0
+	damage_palette_time = 0.0
+	if sprite != null:
+		sprite.modulate = Color.WHITE
+
+
+func _update_damage_palette(delta: float) -> void:
+	if hit_flash_time_remaining <= 0.0:
+		if sprite != null and sprite.modulate != Color.WHITE:
+			sprite.modulate = Color.WHITE
+		return
+
+	hit_flash_time_remaining = maxf(hit_flash_time_remaining - delta, 0.0)
+	if hit_flash_time_remaining <= 0.0:
+		_reset_damage_palette()
+		return
+
+	damage_palette_time += delta
+	var frame_duration := maxf(damage_palette_frame_duration, 0.001)
+	var phase_index := int(damage_palette_time / frame_duration) % DAMAGE_PALETTE_PHASE_COUNT
+	_apply_damage_palette_phase(phase_index)
+
+
+func _apply_damage_palette_phase(phase_index: int) -> void:
+	if sprite == null:
+		return
+
+	sprite.modulate = DAMAGE_FLASH_COLORS[clampi(phase_index, 0, DAMAGE_FLASH_COLORS.size() - 1)]
 
 
 func _get_knockback_direction(attacker: Node) -> Vector2:

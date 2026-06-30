@@ -64,8 +64,8 @@ func _check_wallmaster_scene_behavior() -> bool:
 		return _fail(wallmaster, "Wallmaster scene is missing its Sprite node.")
 	if not sprite.region_enabled or sprite.region_rect.size != Vector2(16.0, 16.0):
 		return _fail(wallmaster, "Wallmaster should use 16x16 frame regions.")
-	if sprite.flip_h or sprite.flip_v or absf(wallmaster.rotation) > 0.001:
-		return _fail(wallmaster, "Wallmaster sprite should always face downward without rotating or flipping.")
+	if sprite.flip_h or sprite.flip_v or not is_equal_approx(sprite.rotation, -PI * 0.5):
+		return _fail(wallmaster, "Wallmaster entering from the left wall should point right into the room.")
 
 	if not await _wait_for_any_state(wallmaster, [PAUSING_STATE, RETURNING_STATE, HIDDEN_STATE]):
 		return _fail(wallmaster, "Wallmaster did not travel outward from the wall.")
@@ -81,10 +81,25 @@ func _check_wallmaster_scene_behavior() -> bool:
 		return _fail(wallmaster, "Wallmaster should survive one Wooden Sword hit with 1 HP left.")
 	if int(wallmaster.get("state")) != KNOCKBACK_STATE:
 		return _fail(wallmaster, "Wallmaster should enter standard recoil after a nonlethal hit.")
+	await create_timer(0.08).timeout
+	if sprite.modulate == Color.WHITE:
+		return _fail(wallmaster, "Wallmaster should cycle colors after a nonlethal hit.")
 
 	wallmaster.call("receive_player_attack", null, 1)
 	if not await _wait_for_state(wallmaster, DEAD_STATE):
 		return _fail(wallmaster, "Wallmaster should die after exactly two Wooden Sword hits.")
+
+	wallmaster.call("sleep")
+	wallmaster.call("spawn_from_wall", Vector2(128.0, -8.0), Vector2.DOWN)
+	await physics_frame
+	if not is_equal_approx(sprite.rotation, 0.0):
+		return _fail(wallmaster, "Wallmaster entering from the top should point down.")
+
+	wallmaster.call("sleep")
+	wallmaster.call("spawn_from_wall", Vector2(128.0, 184.0), Vector2.UP)
+	await physics_frame
+	if not is_equal_approx(absf(sprite.rotation), PI):
+		return _fail(wallmaster, "Wallmaster entering from the bottom should point up.")
 
 	wallmaster.queue_free()
 	return true
@@ -138,9 +153,9 @@ func _check_room12_spawner_pool() -> bool:
 		return _fail(dungeon, "Room 12 did not spawn a Wallmaster when Link walked along the perimeter.")
 	player.call("set_scripted_walk_direction", Vector2.ZERO)
 
+	spawner.set("spawn_timer_range", Vector2(100.0, 100.0))
 	dungeon.call("_hide_all_room_enemies")
 	dungeon.call("_reveal_current_room_enemies")
-	spawner.set("spawn_timer_range", Vector2(100.0, 100.0))
 	await process_frame
 
 	var first := spawner.call("force_spawn_for_test", Vector2(20.0, 88.0)) as Node2D

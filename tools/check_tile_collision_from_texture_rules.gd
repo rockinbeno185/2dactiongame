@@ -17,7 +17,8 @@ func _initialize() -> void:
 	await process_frame
 	await physics_frame
 
-	var passed := _check_world_rooms(dungeon)
+	var passed := _check_special_tile_rules()
+	passed = _check_world_rooms(dungeon) and passed
 	dungeon.free()
 	if not passed:
 		quit(1)
@@ -25,6 +26,17 @@ func _initialize() -> void:
 
 	print("Tile collision texture-rule check passed.")
 	quit()
+
+
+func _check_special_tile_rules() -> bool:
+	if TileRules.is_walkable_tile(0, Vector2i(10, 14)):
+		push_error("Water atlas tile source 0 (10,14) should not be walkable.")
+		return false
+	if not TileRules.is_player_only_solid_tile(0, Vector2i(10, 14)):
+		push_error("Water atlas tile source 0 (10,14) should block only the player, not beams or arrows.")
+		return false
+
+	return true
 
 
 func _check_world_rooms(dungeon: Node) -> bool:

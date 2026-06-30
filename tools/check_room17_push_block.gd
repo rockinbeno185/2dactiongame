@@ -52,6 +52,10 @@ func _check_setup() -> bool:
 		push_error("Room 17 push block slide duration should be " + str(EXPECTED_SLIDE_DURATION) + ", found " + str(block.get("slide_duration")) + ".")
 		room.free()
 		return false
+	if int(block.z_index) >= 10:
+		push_error("Room 17 push block should draw below the player so Link's head cannot tuck underneath it.")
+		room.free()
+		return false
 
 	for sprite_name in EXPECTED_BLOCK_REGIONS.keys():
 		var sprite := block.get_node(sprite_name) as Sprite2D

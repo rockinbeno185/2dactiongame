@@ -187,12 +187,14 @@ func _check_stats(goriya: Node) -> bool:
 		return _fail(goriya, "Goriya contact damage should be one half-heart.")
 	if int(goriya.get("health_units_remaining")) != 3:
 		return _fail(goriya, "Goriya should have exactly 3 HP.")
-	if float(goriya.get("move_speed")) != 72.0:
-		return _fail(goriya, "Goriya movement speed should match Link's base speed.")
+	if float(goriya.get("move_speed")) != 36.0:
+		return _fail(goriya, "Goriya movement speed should be slower and more deliberate than Link.")
 
 	var shape := goriya.get_node("CollisionShape2D").shape as RectangleShape2D
 	if shape == null or shape.size != Vector2(16.0, 16.0):
 		return _fail(goriya, "Goriya physics collision shape should be exactly 16x16.")
+	if int(goriya.collision_layer) != 8 or (int(goriya.collision_mask) & 8) == 0:
+		return _fail(goriya, "Goriyas should collide with each other so they cannot visually stack into one broken sprite.")
 
 	return true
 

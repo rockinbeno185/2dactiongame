@@ -9,6 +9,7 @@ const STARTING_BOMBS := 5
 const PLAYER_ITEM_ORIGIN_OFFSET := Vector2(0.0, -8.0)
 const ARROW_LAUNCH_DISTANCE := 16.0
 const ARROW_FACING := Vector2.RIGHT
+const GAMEPLAY_ARROW_SLOT_POSITION := Vector2(126.0, 33.0)
 const FRAME_LIMIT := 180
 
 
@@ -116,8 +117,12 @@ func _check_start_menu_item_layout(root: Node, inventory: Node, hud_layer: Canva
 	if selector.position != Vector2(180.0, 55.0):
 		_fail(root, "Start menu selector should move to the bow/arrow slot.")
 		return false
-	if not (hud_layer.get_node("BButtonBomb") as Sprite2D).visible:
+	var gameplay_arrow_slot := hud_layer.get_node("BButtonBomb") as Sprite2D
+	if not gameplay_arrow_slot.visible:
 		_fail(root, "Normal B-slot icon should remain visible after selecting bow/arrow.")
+		return false
+	if gameplay_arrow_slot.position != GAMEPLAY_ARROW_SLOT_POSITION:
+		_fail(root, "Gameplay B-slot arrow icon should be centered in the HUD slot.")
 		return false
 
 	return true

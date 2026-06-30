@@ -489,6 +489,8 @@ func _on_held_key_picked_up() -> void:
 func _spawn_random_drop() -> void:
 	if not random_drops_enabled:
 		return
+	if holds_key:
+		return
 
 	ENEMY_DROP_TABLE.spawn_random_drop(self, "Stalfos")
 

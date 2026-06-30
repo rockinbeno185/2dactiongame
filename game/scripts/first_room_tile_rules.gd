@@ -29,6 +29,7 @@ const WALKABLE_ATLAS_COORDS := [
 
 const PLAYER_ONLY_SOLID_ATLAS_COORDS := [
 	Vector2i(10, 5),
+	Vector2i(10, 14),
 ]
 
 

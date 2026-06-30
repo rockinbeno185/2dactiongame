@@ -6,6 +6,8 @@ const DUNGEON_TEST_SCENE := "res://scenes/dungeon_test.tscn"
 const ROOM4_COORDS := Vector2i(0, -1)
 const ROOM1_COORDS := Vector2i(0, 0)
 const FRAME_LIMIT := 240
+const HEART_PULSE_RED := Color(181.0 / 255.0, 49.0 / 255.0, 33.0 / 255.0)
+const HEART_PULSE_BLUE := Color(40.0 / 255.0, 0.0, 165.0 / 255.0)
 
 
 func _initialize() -> void:
@@ -13,6 +15,12 @@ func _initialize() -> void:
 		quit(1)
 		return
 	if not await _check_pickup_rewards():
+		quit(1)
+		return
+	if not await _check_rupee_shimmer_persists():
+		quit(1)
+		return
+	if not await _check_heart_pulse_colors():
 		quit(1)
 		return
 	if not await _check_fairy_movement_and_animation():
@@ -99,6 +107,79 @@ func _check_pickup_rewards() -> bool:
 		return _fail(dungeon, "Fairy drop should restore full health.")
 
 	dungeon.free()
+	return true
+
+
+func _check_rupee_shimmer_persists() -> bool:
+	var parent := Node2D.new()
+	root.add_child(parent)
+
+	var rupee := PICKUP_SCENE.instantiate() as Node2D
+	rupee.call("setup_drop", DROP_TABLE.DROP_RUPEE_1)
+	rupee.set("blink_in_duration", 0.0)
+	rupee.set("rupee_shimmer_frame_duration", 0.02)
+	parent.add_child(rupee)
+	rupee.call("set_active", true)
+	await process_frame
+
+	var rupee_sprite := rupee.get_node("Sprite") as Sprite2D
+	var first_modulate := rupee_sprite.modulate
+	var shimmer_changed := false
+	for _frame in range(12):
+		await physics_frame
+		if rupee_sprite.modulate != first_modulate:
+			shimmer_changed = true
+			break
+
+	if not shimmer_changed:
+		return _fail(parent, "Rupee drops should keep shimmering after their spawn blink.")
+
+	var heart := PICKUP_SCENE.instantiate() as Node2D
+	heart.call("setup_drop", DROP_TABLE.DROP_HEART)
+	heart.set("blink_in_duration", 0.0)
+	parent.add_child(heart)
+	heart.call("set_active", true)
+	await process_frame
+	for _frame in range(12):
+		await physics_frame
+
+	if (heart.get_node("Sprite") as Sprite2D).modulate != Color.WHITE:
+		return _fail(parent, "Heart drops should not inherit the rupee shimmer.")
+
+	parent.free()
+	return true
+
+
+func _check_heart_pulse_colors() -> bool:
+	var parent := Node2D.new()
+	root.add_child(parent)
+
+	var heart := PICKUP_SCENE.instantiate() as Node2D
+	heart.call("setup_drop", DROP_TABLE.DROP_HEART)
+	heart.set("blink_in_duration", 0.0)
+	heart.set("heart_pulse_frame_duration", 0.02)
+	parent.add_child(heart)
+	heart.call("set_active", true)
+	await process_frame
+
+	var heart_sprite := heart.get_node("Sprite") as Sprite2D
+	var material := heart_sprite.material as ShaderMaterial
+	if material == null or not bool(material.get_shader_parameter("enabled")):
+		return _fail(parent, "Heart drops should use a palette material for their red/blue pulse.")
+
+	var saw_red := _heart_material_matches(material, HEART_PULSE_RED)
+	var saw_blue := false
+	for _frame in range(12):
+		await physics_frame
+		saw_red = saw_red or _heart_material_matches(material, HEART_PULSE_RED)
+		saw_blue = saw_blue or _heart_material_matches(material, HEART_PULSE_BLUE)
+
+	if not saw_red or not saw_blue:
+		return _fail(parent, "Heart drops should pulse between red and blue.")
+	if heart_sprite.modulate != Color.WHITE:
+		return _fail(parent, "Heart drops should not use the rupee alpha shimmer.")
+
+	parent.free()
 	return true
 
 
@@ -236,3 +317,20 @@ func _fail(owner: Node, message: String) -> bool:
 	if owner != null:
 		owner.queue_free()
 	return false
+
+
+func _heart_material_matches(material: ShaderMaterial, expected_color: Color) -> bool:
+	return (
+		_color_matches(material.get_shader_parameter("brown_color"), expected_color)
+		and _color_matches(material.get_shader_parameter("orange_color"), expected_color)
+		and _color_matches(material.get_shader_parameter("green_color"), expected_color)
+	)
+
+
+func _color_matches(actual: Color, expected: Color) -> bool:
+	return (
+		is_equal_approx(actual.r, expected.r)
+		and is_equal_approx(actual.g, expected.g)
+		and is_equal_approx(actual.b, expected.b)
+		and is_equal_approx(actual.a, expected.a)
+	)

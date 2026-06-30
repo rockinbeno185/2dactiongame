@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 const ROOM_ENEMY_GROUP := "room_enemy"
 const PLAYER_GROUP := "player"
+const BLADE_TRAP_GROUP := "blade_trap"
 const BLADE_TRAP_TEXTURE := preload("res://assets/placeholders/blade_trap_placeholder.png")
 const HURT_RECT := Rect2(Vector2(-8.0, -8.0), Vector2(16.0, 16.0))
 const HALF_SIZE := 8.0
@@ -36,6 +37,7 @@ var collision_query_shape: Shape2D
 
 func _ready() -> void:
 	add_to_group(ROOM_ENEMY_GROUP)
+	add_to_group(BLADE_TRAP_GROUP)
 	spawn_position = position
 	collision_layer = 0
 	collision_mask = 0
@@ -224,6 +226,8 @@ func _move_until_blocked(distance: float) -> bool:
 
 		if not _candidate_inside_room_bounds(candidate_position):
 			return true
+		if _other_trap_overlaps_at_global(candidate_global_position):
+			return true
 		if _solid_overlaps_at_global(candidate_global_position):
 			return true
 
@@ -247,6 +251,34 @@ func _candidate_inside_room_bounds(candidate_position: Vector2) -> bool:
 		and trap_end.x <= bounds_end.x
 		and trap_end.y <= bounds_end.y
 	)
+
+
+func get_blade_trap_block_rect() -> Rect2:
+	return Rect2(global_position - Vector2.ONE * HALF_SIZE, Vector2.ONE * FULL_SIZE)
+
+
+func _other_trap_overlaps_at_global(candidate_global_position: Vector2) -> bool:
+	var candidate_rect := Rect2(candidate_global_position - Vector2.ONE * HALF_SIZE, Vector2.ONE * FULL_SIZE)
+	for trap in get_tree().get_nodes_in_group(BLADE_TRAP_GROUP):
+		if trap == self or not is_instance_valid(trap):
+			continue
+		var trap_canvas_item := trap as CanvasItem
+		if trap_canvas_item != null and not trap_canvas_item.visible:
+			continue
+
+		var other_rect := Rect2()
+		if trap.has_method("get_blade_trap_block_rect"):
+			other_rect = trap.call("get_blade_trap_block_rect")
+		else:
+			var trap_2d := trap as Node2D
+			if trap_2d == null:
+				continue
+			other_rect = Rect2(trap_2d.global_position - Vector2.ONE * HALF_SIZE, Vector2.ONE * FULL_SIZE)
+
+		if candidate_rect.intersects(other_rect, true):
+			return true
+
+	return false
 
 
 func _solid_overlaps_at_global(candidate_global_position: Vector2) -> bool:

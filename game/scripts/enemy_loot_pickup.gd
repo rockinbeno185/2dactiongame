@@ -11,6 +11,7 @@ const DROP_FAIRY := "FAIRY"
 const DROP_GROUP := "enemy_loot_drop"
 const DROP_ITEMS_TEXTURE := preload("res://assets/placeholders/dropitems.png")
 const BOMB_TEXTURE := preload("res://assets/placeholders/bomb.png")
+const HEART_PULSE_SHADER := preload("res://shaders/player_damage_palette.gdshader")
 const HEART_REGION := Rect2(Vector2(0.0, 16.0), Vector2(16.0, 16.0))
 const RUPEE_1_REGION := Rect2(Vector2(32.0, 0.0), Vector2(8.0, 16.0))
 const RUPEE_5_REGION := Rect2(Vector2(32.0, 16.0), Vector2(8.0, 16.0))
@@ -20,12 +21,16 @@ const FAIRY_FRAME_REGIONS := [
 ]
 const HEART_HEAL_HALVES := 2
 const FAIRY_ROOM_BOUNDS := Rect2(Vector2(8.0, 8.0), Vector2(240.0, 160.0))
+const HEART_PULSE_RED := Color(181.0 / 255.0, 49.0 / 255.0, 33.0 / 255.0)
+const HEART_PULSE_BLUE := Color(40.0 / 255.0, 0.0, 165.0 / 255.0)
 
 @export_enum("HEART", "RUPEE_1", "RUPEE_5", "BOMB", "FAIRY") var drop_type := DROP_HEART
 @export var pickup_body_name := "Player"
 @export var inventory_state_path := NodePath("/root/InventoryState")
 @export var blink_in_duration := 0.24
 @export var blink_frame_duration := 0.04
+@export var rupee_shimmer_frame_duration := 0.12
+@export var heart_pulse_frame_duration := 0.12
 @export var fairy_move_speed := 44.0
 @export var fairy_turn_interval_range := Vector2(0.07, 0.18)
 @export var fairy_frames_per_second := 12.0
@@ -36,10 +41,13 @@ var active := false
 var collected := false
 var blink_time_remaining := 0.0
 var blink_time := 0.0
+var rupee_shimmer_time := 0.0
+var heart_pulse_time := 0.0
 var fairy_animation_time := 0.0
 var fairy_turn_time_remaining := 0.0
 var fairy_direction := Vector2.RIGHT
 var rng := RandomNumberGenerator.new()
+var heart_pulse_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -63,7 +71,13 @@ func set_active(is_active: bool) -> void:
 	visible = active
 	blink_time_remaining = blink_in_duration if active else 0.0
 	blink_time = 0.0
+	rupee_shimmer_time = 0.0
+	heart_pulse_time = 0.0
 	fairy_animation_time = 0.0
+	if sprite != null:
+		sprite.modulate = Color.WHITE
+		if _is_heart():
+			_set_heart_pulse_color(HEART_PULSE_RED)
 	_set_monitoring_enabled(active)
 	set_physics_process(active)
 	_update_sprite_visibility()
@@ -92,6 +106,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_blink(delta)
+	_update_rupee_shimmer(delta)
+	_update_heart_pulse(delta)
 	if _is_fairy():
 		_update_fairy(delta)
 
@@ -225,6 +241,26 @@ func _keep_fairy_inside_room() -> void:
 	_pick_next_fairy_direction()
 
 
+func _update_rupee_shimmer(delta: float) -> void:
+	if sprite == null:
+		return
+	if not _is_rupee():
+		sprite.modulate = Color.WHITE
+		return
+	if blink_time_remaining > 0.0:
+		sprite.modulate = Color.WHITE
+		return
+
+	rupee_shimmer_time += delta
+	var phase := int(rupee_shimmer_time / maxf(rupee_shimmer_frame_duration, 0.001)) % 4
+	var alpha := 1.0
+	if phase == 1 or phase == 3:
+		alpha = 0.62
+	elif phase == 2:
+		alpha = 0.84
+	sprite.modulate = Color(1.0, 1.0, 1.0, alpha)
+
+
 func _reset_fairy_motion() -> void:
 	fairy_animation_time = 0.0
 	fairy_turn_time_remaining = 0.0
@@ -242,16 +278,19 @@ func _configure_sprite() -> void:
 	if sprite == null:
 		return
 
+	sprite.modulate = Color.WHITE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.centered = true
 	sprite.flip_h = false
 	sprite.flip_v = false
 	sprite.rotation = 0.0
 	sprite.position = Vector2.ZERO
+	sprite.material = null
 
 	match drop_type:
 		DROP_HEART:
 			_set_drop_items_region(HEART_REGION)
+			_setup_heart_pulse_material()
 		DROP_RUPEE_1:
 			_set_drop_items_region(RUPEE_1_REGION)
 		DROP_RUPEE_5:
@@ -274,6 +313,46 @@ func _set_drop_items_region(region_rect: Rect2) -> void:
 
 func _is_fairy() -> bool:
 	return drop_type == DROP_FAIRY
+
+
+func _is_rupee() -> bool:
+	return drop_type == DROP_RUPEE_1 or drop_type == DROP_RUPEE_5
+
+
+func _is_heart() -> bool:
+	return drop_type == DROP_HEART
+
+
+func _setup_heart_pulse_material() -> void:
+	if heart_pulse_material == null:
+		heart_pulse_material = ShaderMaterial.new()
+		heart_pulse_material.shader = HEART_PULSE_SHADER
+		heart_pulse_material.set_shader_parameter("enabled", true)
+		heart_pulse_material.set_shader_parameter("alpha", 1.0)
+
+	sprite.material = heart_pulse_material
+	_set_heart_pulse_color(HEART_PULSE_RED)
+
+
+func _update_heart_pulse(delta: float) -> void:
+	if sprite == null or not _is_heart():
+		return
+	if blink_time_remaining > 0.0:
+		_set_heart_pulse_color(HEART_PULSE_RED)
+		return
+
+	heart_pulse_time += delta
+	var phase := int(heart_pulse_time / maxf(heart_pulse_frame_duration, 0.001)) % 2
+	_set_heart_pulse_color(HEART_PULSE_BLUE if phase == 1 else HEART_PULSE_RED)
+
+
+func _set_heart_pulse_color(pulse_color: Color) -> void:
+	if heart_pulse_material == null:
+		return
+
+	heart_pulse_material.set_shader_parameter("brown_color", pulse_color)
+	heart_pulse_material.set_shader_parameter("orange_color", pulse_color)
+	heart_pulse_material.set_shader_parameter("green_color", pulse_color)
 
 
 func _normalize_drop_type(raw_drop_type: String) -> String:
