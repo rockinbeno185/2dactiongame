@@ -4,6 +4,7 @@ signal health_changed(current_halves: int, max_halves: int)
 signal died
 
 @export var speed: float = 72.0
+@export var corner_correction_distance := 6.0
 @export var attack_frame_duration: float = 0.06
 @export var max_health_halves := 6
 @export var contact_damage_cooldown := 1.5
@@ -135,7 +136,6 @@ var side_scroller_lane_enabled := false
 var side_scroller_lane_y := 0.0
 var side_scroller_ladder_rect := Rect2()
 
-
 func _ready() -> void:
 	add_to_group(PLAYER_GROUP)
 	collision_mask |= PLAYER_ONLY_SOLID_COLLISION_MASK
@@ -184,8 +184,7 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 		else:
 			var input_vector := _read_cardinal_input()
-			velocity = input_vector * speed
-			move_and_slide()
+			_move_with_corner_correction(input_vector, delta)
 			_apply_side_scroller_lane()
 			_update_walk_sprite(input_vector, delta)
 	else:
@@ -691,6 +690,51 @@ func _update_damage_knockback(delta: float) -> void:
 
 	if damage_knockback_time_remaining <= 0.0:
 		velocity = Vector2.ZERO
+
+
+func _move_with_corner_correction(input_vector: Vector2, delta: float) -> void:
+	velocity = input_vector * speed
+	if input_vector == Vector2.ZERO:
+		return
+
+	var motion := velocity * delta
+	if not test_move(global_transform, motion):
+		move_and_collide(motion)
+		return
+
+	if _try_corner_correction(motion, input_vector):
+		return
+
+	move_and_collide(motion)
+
+
+func _try_corner_correction(motion: Vector2, input_vector: Vector2) -> bool:
+	if corner_correction_distance <= 0.0:
+		return false
+
+	var correction_offsets: Array[Vector2] = []
+	if input_vector.x != 0.0:
+		correction_offsets = [Vector2.UP, Vector2.DOWN]
+	elif input_vector.y != 0.0:
+		correction_offsets = [Vector2.LEFT, Vector2.RIGHT]
+	else:
+		return false
+
+	var max_steps := int(ceil(corner_correction_distance))
+	for step in range(1, max_steps + 1):
+		for direction in correction_offsets:
+			var correction := direction * float(step)
+			var corrected_transform := global_transform.translated(correction)
+			if test_move(corrected_transform, Vector2.ZERO):
+				continue
+			if test_move(corrected_transform, motion):
+				continue
+
+			global_position += correction
+			move_and_collide(motion)
+			return true
+
+	return false
 
 
 func _read_cardinal_input() -> Vector2:

@@ -26,7 +26,7 @@
 [ext_resource type="PackedScene" uid="uid://creox8gdfrtky" path="res://scenes/first dungeon/rooms/Room_18_sidescroller.tscn" id="21_xaueb"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
-size = Vector2(10, 14)
+size = Vector2(8, 12)
 
 [node name="DungeonTest" type="Node2D" unique_id=675210744]
 script = ExtResource("1_transition")
@@ -106,7 +106,7 @@ texture_filter = 1
 position = Vector2(0, -7)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1588388963]
-position = Vector2(0, -7)
+position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_player")
 
 [node name="HudLayer" type="CanvasLayer" parent="." unique_id=397451271]
