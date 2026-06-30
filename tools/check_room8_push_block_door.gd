@@ -1,9 +1,13 @@
 extends SceneTree
 
 const ROOM_SCENE_PATH := "res://scenes/first dungeon/rooms/room_8.tscn"
+const DUNGEON_SCENE_PATH := "res://scenes/dungeon_test.tscn"
 const PUSH_BLOCK_PATH := "Room/Interactables/Room8PushBlock"
 const EVENT_DOOR_PATH := "Room/Blockers/LockedWestEventDoor"
+const DUNGEON_EVENT_DOOR_PATH := "World/Room8Scene/Room/Blockers/LockedWestEventDoor"
 const EVENT_BLOCKER_ID := "room_8_west_push_block_door"
+const ROOM8_COORDS := Vector2i(-1, -3)
+const ROOM9_COORDS := Vector2i(-2, -3)
 const FRAME_LIMIT := 120
 const EXPECTED_SLIDE_DURATION := 0.52
 const EXPECTED_BLOCK_REGIONS := {
@@ -32,8 +36,12 @@ func _initialize() -> void:
 	if not await _check_push_opens_door(room):
 		quit(1)
 		return
-
 	room.free()
+
+	if not await _check_open_west_door_transitions_to_room9():
+		quit(1)
+		return
+
 	print("Room 8 push-block west door check passed.")
 	quit(0)
 
@@ -138,6 +146,42 @@ func _check_push_opens_door(room: Node) -> bool:
 	return true
 
 
+func _check_open_west_door_transitions_to_room9() -> bool:
+	var scene := load(DUNGEON_SCENE_PATH) as PackedScene
+	var dungeon := scene.instantiate()
+	dungeon.set("play_start_intro", false)
+	dungeon.set("room_slide_duration", 0.01)
+	dungeon.set("scroll_pause_duration", 0.0)
+	root.add_child(dungeon)
+	await process_frame
+	await process_frame
+
+	dungeon.call("_move_to_room_coords", ROOM8_COORDS)
+	var door := dungeon.get_node(DUNGEON_EVENT_DOOR_PATH)
+	door.call("set_open", true, false)
+	await physics_frame
+	await physics_frame
+
+	var player := dungeon.get_node("Player") as Node2D
+	player.position = Vector2(12, 144)
+
+	var event := InputEventKey.new()
+	event.keycode = KEY_LEFT
+	event.pressed = true
+	Input.parse_input_event(event)
+
+	var transitioned := await _wait_for_room_coords(dungeon, ROOM9_COORDS)
+
+	event.pressed = false
+	Input.parse_input_event(event)
+
+	if not transitioned:
+		return _fail(dungeon, "Opened Room 8 west door should let Link scroll into Room 9.")
+
+	dungeon.free()
+	return true
+
+
 func _make_player(player_position: Vector2) -> CharacterBody2D:
 	var player := CharacterBody2D.new()
 	player.name = "Player"
@@ -164,6 +208,19 @@ func _check_closed(door: Node, label: String) -> bool:
 		return false
 
 	return true
+
+
+func _wait_for_room_coords(dungeon: Node, expected_coords: Vector2i) -> bool:
+	var frame_limit := FRAME_LIMIT
+	while frame_limit > 0:
+		var current_coords := Vector2i(int(dungeon.get("current_room_x")), int(dungeon.get("current_room_y")))
+		if current_coords == expected_coords and not bool(dungeon.get("transitioning")):
+			return true
+
+		await physics_frame
+		frame_limit -= 1
+
+	return false
 
 
 func _fail(room: Node, message: String) -> bool:

@@ -131,6 +131,9 @@ var menu_paused := false
 var item_get_pose_active := false
 var item_get_held_sprite: Sprite2D
 var debug_invincibility_enabled := false
+var side_scroller_lane_enabled := false
+var side_scroller_lane_y := 0.0
+var side_scroller_ladder_rect := Rect2()
 
 
 func _ready() -> void:
@@ -183,6 +186,7 @@ func _physics_process(delta: float) -> void:
 			var input_vector := _read_cardinal_input()
 			velocity = input_vector * speed
 			move_and_slide()
+			_apply_side_scroller_lane()
 			_update_walk_sprite(input_vector, delta)
 	else:
 		velocity = Vector2.ZERO
@@ -221,6 +225,14 @@ func set_scripted_walk_direction(direction: Vector2) -> void:
 	scripted_input = direction
 	if direction != Vector2.ZERO:
 		last_facing = direction
+
+
+func set_side_scroller_lane(is_enabled: bool, lane_y := 0.0, ladder_rect := Rect2()) -> void:
+	side_scroller_lane_enabled = is_enabled
+	side_scroller_lane_y = lane_y
+	side_scroller_ladder_rect = ladder_rect
+	if side_scroller_lane_enabled and not _side_scroller_ladder_input_active():
+		position.y = side_scroller_lane_y
 
 
 func try_attack() -> bool:
@@ -457,6 +469,7 @@ func take_damage(damage_halves: int, _source: Node = null) -> bool:
 	if contact_damage_cooldown_remaining > 0.0:
 		return false
 
+	_play_audio_manager_sound("play_player_damage")
 	if debug_invincibility_enabled:
 		_start_damage_response(_source)
 		health_changed.emit(health_halves, max_health_halves)
@@ -687,7 +700,39 @@ func _read_cardinal_input() -> Vector2:
 	if horizontal != 0 and vertical != 0:
 		vertical = 0
 
+	if side_scroller_lane_enabled:
+		if horizontal != 0:
+			return Vector2(horizontal, 0.0)
+		if vertical != 0 and _is_inside_side_scroller_ladder():
+			return Vector2(0.0, vertical)
+		return Vector2.ZERO
+
 	return Vector2(horizontal, vertical)
+
+
+func _apply_side_scroller_lane() -> void:
+	if not side_scroller_lane_enabled:
+		return
+	if _side_scroller_ladder_input_active():
+		position.y = clampf(
+			position.y,
+			side_scroller_ladder_rect.position.y,
+			maxf(side_scroller_ladder_rect.end.y, side_scroller_lane_y)
+		)
+		return
+
+	position.y = side_scroller_lane_y
+
+
+func _side_scroller_ladder_input_active() -> bool:
+	return (
+		(Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down"))
+		and _is_inside_side_scroller_ladder()
+	)
+
+
+func _is_inside_side_scroller_ladder() -> bool:
+	return side_scroller_ladder_rect.has_point(position)
 
 
 func _update_walk_sprite(input_vector: Vector2, delta: float) -> void:
@@ -737,8 +782,8 @@ func _start_attack() -> void:
 	attack_hit_targets.clear()
 	animation_time = 0.0
 	_update_attack_sprite()
-	if has_full_health():
-		_spawn_sword_beam()
+	if has_full_health() and _spawn_sword_beam():
+		_play_audio_manager_sound("play_sword_beam")
 	_apply_attack_hits()
 
 
@@ -779,14 +824,15 @@ func _get_attack_frame_rects() -> Array:
 	return ATTACK_DOWN_RECTS
 
 
-func _spawn_sword_beam() -> void:
+func _spawn_sword_beam() -> bool:
 	var beam_parent := get_parent()
 	if beam_parent == null:
-		return
+		return false
 
 	var beam = SWORD_BEAM_SCRIPT.new()
 	beam_parent.add_child(beam)
 	beam.call("launch", _get_sword_beam_start_position(), attack_facing, self)
+	return true
 
 
 func _get_sword_beam_start_position() -> Vector2:
@@ -841,6 +887,7 @@ func _spawn_bomb() -> void:
 	var bomb = BOMB_SCRIPT.new()
 	bomb_parent.add_child(bomb)
 	bomb.call("place", _get_bomb_placement_position(), self)
+	_play_audio_manager_sound("play_set_down_bomb")
 
 
 func _spawn_arrow() -> void:
@@ -1080,3 +1127,9 @@ func _get_attack_frame_offset(frame_rect: Rect2, flip_for_left: bool) -> Vector2
 			offset.x *= -1.0
 
 	return offset
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

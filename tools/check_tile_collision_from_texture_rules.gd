@@ -32,8 +32,11 @@ func _check_special_tile_rules() -> bool:
 	if TileRules.is_walkable_tile(0, Vector2i(10, 14)):
 		push_error("Water atlas tile source 0 (10,14) should not be walkable.")
 		return false
-	if not TileRules.is_player_only_solid_tile(0, Vector2i(10, 14)):
-		push_error("Water atlas tile source 0 (10,14) should block only the player, not beams or arrows.")
+	if TileRules.is_player_only_solid_tile(0, Vector2i(10, 14)):
+		push_error("Water atlas tile source 0 (10,14) should not be player-only; enemies need to be blocked too.")
+		return false
+	if not TileRules.is_actor_only_solid_tile(0, Vector2i(10, 14)):
+		push_error("Water atlas tile source 0 (10,14) should block actors, not beams or arrows.")
 		return false
 
 	return true
@@ -78,8 +81,15 @@ func _check_room_tiles(room_name: String, tiles: TileMapLayer, solids: StaticBod
 	var player_only_solids := solids.get_node_or_null("PlayerOnlySolids") as StaticBody2D
 	if player_only_solids != null:
 		player_only_tile_centers = _direct_tile_collision_centers(player_only_solids)
+	var actor_only_tile_centers := {}
+	var actor_only_solids := solids.get_node_or_null("ActorOnlySolids") as StaticBody2D
+	if actor_only_solids != null:
+		actor_only_tile_centers = _direct_tile_collision_centers(actor_only_solids)
+	var clearance_cells: Array = solids.get("collision_clearance_cells")
 
 	for cell in tiles.get_used_cells():
+		if clearance_cells.has(cell):
+			continue
 		var source_id := tiles.get_cell_source_id(cell)
 		var atlas_coords := tiles.get_cell_atlas_coords(cell)
 		if TileRules.is_walkable_tile(source_id, atlas_coords):
@@ -89,6 +99,10 @@ func _check_room_tiles(room_name: String, tiles: TileMapLayer, solids: StaticBod
 		if TileRules.is_player_only_solid_tile(source_id, atlas_coords):
 			if not player_only_tile_centers.has(center_key):
 				push_error(_missing_collision_message(room_name, cell, atlas_coords, "player-only"))
+				return false
+		elif TileRules.is_actor_only_solid_tile(source_id, atlas_coords):
+			if not actor_only_tile_centers.has(center_key):
+				push_error(_missing_collision_message(room_name, cell, atlas_coords, "actor-only"))
 				return false
 		elif not solid_tile_centers.has(center_key):
 			push_error(_missing_collision_message(room_name, cell, atlas_coords, "solid"))

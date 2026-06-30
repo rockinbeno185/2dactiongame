@@ -270,6 +270,7 @@ func _enter_dying() -> void:
 	_drop_held_key()
 	_reset_damage_palette()
 	_set_collision_enabled(false)
+	_play_audio_manager_sound("play_enemy_death")
 	_set_death_sprite_frame(0)
 
 
@@ -479,6 +480,7 @@ func _drop_held_key() -> void:
 		key_pickup.call("set_active", true)
 	elif key_pickup is CanvasItem:
 		(key_pickup as CanvasItem).visible = true
+	_play_audio_manager_sound("play_reward_appears")
 
 
 func _on_held_key_picked_up() -> void:
@@ -503,6 +505,12 @@ func _get_key_drop_parent() -> Node:
 		return parent_node.get_parent()
 
 	return parent_node
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)
 
 
 func _get_knockback_direction(attacker: Node) -> Vector2:

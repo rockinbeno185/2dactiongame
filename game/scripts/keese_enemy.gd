@@ -214,6 +214,7 @@ func _enter_dying() -> void:
 	velocity = Vector2.ZERO
 	current_flight_speed = 0.0
 	death_time = 0.0
+	_play_audio_manager_sound("play_enemy_death")
 	_set_death_sprite_frame(0)
 
 
@@ -293,3 +294,9 @@ func _set_death_sprite_frame(frame_index: int) -> void:
 		Vector2(frame_index * DEATH_FRAME_STEP_X, 0),
 		DEATH_FRAME_SIZE
 	)
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

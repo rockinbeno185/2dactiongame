@@ -29,6 +29,9 @@ const WALKABLE_ATLAS_COORDS := [
 
 const PLAYER_ONLY_SOLID_ATLAS_COORDS := [
 	Vector2i(10, 5),
+]
+
+const ACTOR_ONLY_SOLID_ATLAS_COORDS := [
 	Vector2i(10, 14),
 ]
 
@@ -39,3 +42,7 @@ static func is_walkable_tile(source_id: int, atlas_coords: Vector2i) -> bool:
 
 static func is_player_only_solid_tile(source_id: int, atlas_coords: Vector2i) -> bool:
 	return source_id == WALKABLE_SOURCE_ID and PLAYER_ONLY_SOLID_ATLAS_COORDS.has(atlas_coords)
+
+
+static func is_actor_only_solid_tile(source_id: int, atlas_coords: Vector2i) -> bool:
+	return source_id == WALKABLE_SOURCE_ID and ACTOR_ONLY_SOLID_ATLAS_COORDS.has(atlas_coords)

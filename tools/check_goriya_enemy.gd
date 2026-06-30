@@ -64,9 +64,13 @@ func _check_goriya_behavior() -> bool:
 		return _fail(goriya, "Goriya did not enter walking after appearing.")
 	if not _check_cardinal_movement(goriya):
 		return _fail(goriya, "Goriya picked a non-cardinal walking direction.")
+	if not _check_walk_sprite_frames(goriya):
+		return false
 
 	if not await _wait_for_state(goriya, ATTACKING_STATE):
 		return _fail(goriya, "Goriya did not start a boomerang attack after its timer.")
+	if not _check_attack_uses_walk_frame(goriya):
+		return false
 
 	var attack_position := goriya.position
 	await physics_frame
@@ -209,6 +213,43 @@ func _check_cardinal_movement(goriya: Node) -> bool:
 	)
 
 
+func _check_walk_sprite_frames(goriya: Node) -> bool:
+	var sprite := goriya.get_node("Sprite") as Sprite2D
+	goriya.call("_set_goriya_walk_frame", Vector2.DOWN, 0)
+	if sprite.region_rect != Rect2(0, 0, 16, 16):
+		return _fail(goriya, "Goriya down walk frame 1 should use the provided forward sprite.")
+	goriya.call("_set_goriya_walk_frame", Vector2.DOWN, 1)
+	if sprite.region_rect != Rect2(16, 0, 16, 16):
+		return _fail(goriya, "Goriya down walk frame 2 should use the provided forward sprite.")
+	goriya.call("_set_goriya_walk_frame", Vector2.UP, 0)
+	if sprite.region_rect != Rect2(32, 0, 16, 16):
+		return _fail(goriya, "Goriya up walk frame 1 should use the provided backward sprite.")
+	goriya.call("_set_goriya_walk_frame", Vector2.UP, 1)
+	if sprite.region_rect != Rect2(48, 0, 16, 16):
+		return _fail(goriya, "Goriya up walk frame 2 should use the provided backward sprite.")
+	goriya.call("_set_goriya_walk_frame", Vector2.RIGHT, 0)
+	if sprite.region_rect != Rect2(64, 0, 16, 16) or sprite.flip_h:
+		return _fail(goriya, "Goriya right walk frame 1 should use the provided sideways sprite.")
+	goriya.call("_set_goriya_walk_frame", Vector2.RIGHT, 1)
+	if sprite.region_rect != Rect2(80, 0, 16, 16) or sprite.flip_h:
+		return _fail(goriya, "Goriya right walk frame 2 should use the provided sideways sprite.")
+	goriya.call("_set_goriya_walk_frame", Vector2.LEFT, 1)
+	if sprite.region_rect != Rect2(80, 0, 16, 16) or not sprite.flip_h:
+		return _fail(goriya, "Goriya left walk should mirror the provided sideways sprite.")
+
+	return true
+
+
+func _check_attack_uses_walk_frame(goriya: Node) -> bool:
+	var sprite := goriya.get_node("Sprite") as Sprite2D
+	goriya.set("facing_direction", Vector2.RIGHT)
+	goriya.call("_set_attack_sprite_frame")
+	if sprite.region_rect != Rect2(64, 0, 16, 16):
+		return _fail(goriya, "Goriya should not use a separate throw frame when launching the boomerang.")
+
+	return true
+
+
 func _check_boomerang_primitive_spin(boomerang: Node2D) -> bool:
 	var sprite := boomerang.get_node("Sprite") as Sprite2D
 	if sprite == null:
@@ -223,8 +264,8 @@ func _check_boomerang_primitive_spin(boomerang: Node2D) -> bool:
 		frame_limit -= 1
 
 	return (
-		sprite.region_rect.position.x >= 64.0
-		and sprite.region_rect.position.x <= 84.0
+		sprite.region_rect.position.x >= 96.0
+		and sprite.region_rect.position.x <= 120.0
 		and absf(sprite.rotation) <= 0.001
 		and not sprite.flip_h
 		and not sprite.flip_v

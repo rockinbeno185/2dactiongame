@@ -35,6 +35,11 @@ func _initialize() -> void:
 		return
 
 	event.call("appear")
+	await process_frame
+	if not _check_collision_blocks(room9):
+		quit(1)
+		return
+
 	await create_timer(0.30).timeout
 	if not _check_actors_visible(left_fire, old_man, right_fire, "after the appear poof"):
 		quit(1)
@@ -170,6 +175,19 @@ func _check_collision_setup(event_solids: StaticBody2D, room9: Node) -> bool:
 			push_error("Room 9 " + str(shape_name) + " should use " + str(expected_shapes[shape_name]) + ", found " + str(rectangle.size if rectangle != null else null) + ".")
 			return false
 
+	if (
+		_collision_is_blocked(room9, Vector2(80.0, 92.0), Vector2.UP * 24.0)
+		or _collision_is_blocked(room9, Vector2(128.0, 92.0), Vector2.UP * 24.0)
+		or _collision_is_blocked(room9, Vector2(176.0, 92.0), Vector2.UP * 24.0)
+		or _collision_is_blocked(room9, Vector2(128.0, 68.0), Vector2.UP * 24.0)
+	):
+		push_error("Room 9 event collision should sleep while the old-man room is inactive.")
+		return false
+
+	return true
+
+
+func _check_collision_blocks(room9: Node) -> bool:
 	return (
 		_collision_blocks(room9, Vector2(80.0, 92.0), Vector2.UP * 24.0, "left fire")
 		and _collision_blocks(room9, Vector2(128.0, 92.0), Vector2.UP * 24.0, "old man")
@@ -179,6 +197,14 @@ func _check_collision_setup(event_solids: StaticBody2D, room9: Node) -> bool:
 
 
 func _collision_blocks(room9: Node, body_position: Vector2, motion: Vector2, label: String) -> bool:
+	if _collision_is_blocked(room9, body_position, motion):
+		return true
+
+	push_error("Room 9 " + label + " collision should block the player.")
+	return false
+
+
+func _collision_is_blocked(room9: Node, body_position: Vector2, motion: Vector2) -> bool:
 	var room_node := room9.get_node_or_null("Room")
 	if room_node == null:
 		push_error("Room 9 is missing its Room node.")
@@ -199,11 +225,7 @@ func _collision_blocks(room9: Node, body_position: Vector2, motion: Vector2, lab
 	var is_blocked := body.test_move(body.global_transform, motion)
 	body.queue_free()
 
-	if not is_blocked:
-		push_error("Room 9 " + label + " collision should block the player.")
-		return false
-
-	return true
+	return is_blocked
 
 
 func _check_actors_visible(

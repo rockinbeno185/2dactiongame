@@ -291,6 +291,7 @@ func _enter_dying() -> void:
 	death_time = 0.0
 	_reset_damage_palette()
 	_set_collision_enabled(false)
+	_play_audio_manager_sound("play_enemy_death")
 	_set_death_sprite_frame(0)
 
 
@@ -453,3 +454,9 @@ func _get_cardinal_direction(direction: Vector2) -> Vector2:
 func _set_collision_enabled(is_enabled: bool) -> void:
 	if collision_shape != null:
 		collision_shape.disabled = not is_enabled
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

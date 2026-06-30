@@ -3,6 +3,7 @@ extends StaticBody2D
 const TileRules := preload("res://scripts/first_room_tile_rules.gd")
 
 @export var tile_map_path: NodePath = NodePath("../Tiles")
+@export var collision_clearance_cells: Array[Vector2i] = []
 
 const SIDE_DOOR_OPENING_MIN_Y := 64.0
 const SIDE_DOOR_OPENING_MAX_Y := 120.0
@@ -10,9 +11,11 @@ const VERTICAL_DOOR_OPENING_MIN_X := 112.0
 const VERTICAL_DOOR_OPENING_MAX_X := 144.0
 const PLAYER_ONLY_SOLID_LAYER := 2
 const ENEMY_ONLY_SOLID_LAYER := 4
+const ACTOR_ONLY_SOLID_LAYER := PLAYER_ONLY_SOLID_LAYER | ENEMY_ONLY_SOLID_LAYER
 
 var player_only_collision_root: StaticBody2D
 var enemy_only_collision_root: StaticBody2D
+var actor_only_collision_root: StaticBody2D
 
 
 func _ready() -> void:
@@ -26,11 +29,15 @@ func _build_collision() -> void:
 		return
 
 	for cell in tile_map.get_used_cells():
+		if collision_clearance_cells.has(cell):
+			continue
 		var source_id := tile_map.get_cell_source_id(cell)
 		var atlas_coords := tile_map.get_cell_atlas_coords(cell)
 		if TileRules.is_walkable_tile(source_id, atlas_coords):
 			continue
-		if TileRules.is_player_only_solid_tile(source_id, atlas_coords):
+		if TileRules.is_actor_only_solid_tile(source_id, atlas_coords):
+			_add_actor_only_tile_collision(cell)
+		elif TileRules.is_player_only_solid_tile(source_id, atlas_coords):
 			_add_player_only_tile_collision(cell)
 		else:
 			_add_tile_collision(cell)
@@ -60,6 +67,13 @@ func _add_player_only_tile_collision(tile: Vector2i) -> void:
 	_add_rect_collision(
 		Rect2(tile.x * TileRules.TILE_SIZE, tile.y * TileRules.TILE_SIZE, TileRules.TILE_SIZE, TileRules.TILE_SIZE),
 		_get_player_only_collision_root()
+	)
+
+
+func _add_actor_only_tile_collision(tile: Vector2i) -> void:
+	_add_rect_collision(
+		Rect2(tile.x * TileRules.TILE_SIZE, tile.y * TileRules.TILE_SIZE, TileRules.TILE_SIZE, TileRules.TILE_SIZE),
+		_get_actor_only_collision_root()
 	)
 
 
@@ -149,3 +163,15 @@ func _get_enemy_only_collision_root() -> StaticBody2D:
 	enemy_only_collision_root.collision_mask = 0
 	add_child(enemy_only_collision_root)
 	return enemy_only_collision_root
+
+
+func _get_actor_only_collision_root() -> StaticBody2D:
+	if actor_only_collision_root != null:
+		return actor_only_collision_root
+
+	actor_only_collision_root = StaticBody2D.new()
+	actor_only_collision_root.name = "ActorOnlySolids"
+	actor_only_collision_root.collision_layer = ACTOR_ONLY_SOLID_LAYER
+	actor_only_collision_root.collision_mask = 0
+	add_child(actor_only_collision_root)
+	return actor_only_collision_root

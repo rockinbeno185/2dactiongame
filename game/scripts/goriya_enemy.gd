@@ -37,10 +37,9 @@ const DAMAGE_BLUE_ORANGE := Color(92.0 / 255.0, 148.0 / 255.0, 252.0 / 255.0)
 const DAMAGE_BLUE_GREEN := Color(0.0, 0.0, 168.0 / 255.0)
 const ENEMY_EXIT_BOUNDS_COLLISION_MASK := 4
 const ENEMY_COLLISION_LAYER := 8
-const DOWN_FRAME := 0
-const UP_FRAME := 1
-const SIDE_FRAME := 2
-const ATTACK_FRAME := 3
+const DOWN_FRAME_START := 0
+const UP_FRAME_START := 2
+const SIDE_FRAME_START := 4
 const WALK_FRAME_COUNT := 2
 
 enum EnemyState {
@@ -341,6 +340,7 @@ func _enter_dying() -> void:
 	death_time = 0.0
 	_reset_damage_palette()
 	_set_collision_enabled(false)
+	_play_audio_manager_sound("play_enemy_death")
 	_set_death_sprite_frame(0)
 
 
@@ -564,24 +564,16 @@ func _set_goriya_walk_frame(direction: Vector2, step_index: int) -> void:
 	sprite.flip_h = direction.x < 0.0
 	sprite.flip_v = false
 	sprite.rotation = 0.0
+	var frame_index := _get_direction_frame_start(direction) + posmod(step_index, WALK_FRAME_COUNT)
 	sprite.region_rect = Rect2(
-		Vector2(_get_direction_frame(direction) * GORIYA_FRAME_STEP_X, 0),
+		Vector2(frame_index * GORIYA_FRAME_STEP_X, 0),
 		FRAME_SIZE
 	)
 	sprite.position = Vector2.ZERO
 
 
 func _set_attack_sprite_frame() -> void:
-	if sprite.texture != GORIYA_TEXTURE:
-		sprite.texture = GORIYA_TEXTURE
-	sprite.position = Vector2.ZERO
-	sprite.flip_h = facing_direction.x < 0.0
-	sprite.flip_v = false
-	sprite.rotation = 0.0
-	sprite.region_rect = Rect2(
-		Vector2(ATTACK_FRAME * GORIYA_FRAME_STEP_X, 0),
-		FRAME_SIZE
-	)
+	_set_goriya_walk_frame(facing_direction, 0)
 
 
 func _set_death_sprite_frame(frame_index: int) -> void:
@@ -597,15 +589,15 @@ func _set_death_sprite_frame(frame_index: int) -> void:
 	)
 
 
-func _get_direction_frame(direction: Vector2) -> int:
+func _get_direction_frame_start(direction: Vector2) -> int:
 	if direction.y < 0.0:
-		return UP_FRAME
+		return UP_FRAME_START
 	if direction.x > 0.0:
-		return SIDE_FRAME
+		return SIDE_FRAME_START
 	if direction.x < 0.0:
-		return SIDE_FRAME
+		return SIDE_FRAME_START
 
-	return DOWN_FRAME
+	return DOWN_FRAME_START
 
 
 func _get_walk_step_offset(direction: Vector2) -> Vector2:
@@ -641,3 +633,9 @@ func _get_cardinal_direction(direction: Vector2) -> Vector2:
 func _set_collision_enabled(is_enabled: bool) -> void:
 	if collision_shape != null:
 		collision_shape.disabled = not is_enabled
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

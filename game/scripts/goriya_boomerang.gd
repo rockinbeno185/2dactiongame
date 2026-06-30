@@ -5,10 +5,10 @@ signal returned(projectile: Node)
 const ENEMY_PROJECTILE_GROUP := "enemy_projectile"
 const PLAYER_GROUP := "player"
 const GORIYA_TEXTURE := preload("res://assets/placeholders/goriya_boomerang_placeholder.png")
-const BOOMERANG_FRAME_SIZE := Vector2i(10, 16)
-const BOOMERANG_START_X := 64
-const BOOMERANG_FRAME_STEP_X := 10
-const BOOMERANG_FRAME_COUNT := 3
+const BOOMERANG_FRAME_SIZE := Vector2i(8, 17)
+const BOOMERANG_START_X := 96
+const BOOMERANG_FRAME_STEP_X := 8
+const BOOMERANG_FRAME_COUNT := 4
 const TILE_SIZE := 16.0
 const HIT_SIZE := Vector2(8.0, 8.0)
 

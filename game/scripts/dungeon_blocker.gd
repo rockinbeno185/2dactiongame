@@ -22,6 +22,7 @@ var visual: CanvasItem
 var collision_root: Node
 var trigger: Area2D
 var bomb_trigger: Area2D
+var ready_complete := false
 
 
 func _ready() -> void:
@@ -41,7 +42,8 @@ func _ready() -> void:
 		bomb_trigger.area_entered.connect(_on_bomb_trigger_area_entered)
 
 	_connect_saved_open_signal()
-	set_open(starts_open or _saved_as_open(), false)
+	set_open(starts_open or _saved_as_open(), false, false)
+	ready_complete = true
 
 
 func is_open() -> bool:
@@ -56,9 +58,13 @@ func open_blocker(save_state := true) -> bool:
 	return true
 
 
-func set_open(should_open: bool, save_state := true) -> void:
+func set_open(should_open: bool, save_state := true, play_sound := true) -> void:
+	var was_opened := is_opened
 	is_opened = should_open
 	_apply_open_state()
+
+	if ready_complete and play_sound and was_opened != is_opened and not open_on_bomb_hit:
+		_play_audio_manager_sound("play_block_or_door")
 
 	if is_opened and save_state:
 		_mark_saved_open()
@@ -136,7 +142,7 @@ func _on_saved_blocker_opened(opened_blocker_id: String) -> void:
 	if opened_blocker_id != blocker_id or is_opened:
 		return
 
-	set_open(true, false)
+	set_open(true, false, false)
 
 
 func _body_can_open(body: Node) -> bool:
@@ -251,3 +257,9 @@ func _mark_saved_open() -> void:
 		return
 
 	dungeon_state.call("mark_blocker_open", blocker_id)
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

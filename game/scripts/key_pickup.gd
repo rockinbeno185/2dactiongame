@@ -59,6 +59,7 @@ func _try_pick_up(body: Node) -> void:
 	_set_monitoring_enabled(false)
 	set_physics_process(false)
 	_add_keys_to_inventory()
+	_play_audio_manager_sound("play_basic_pickup_or_text")
 	picked_up.emit()
 
 
@@ -87,3 +88,9 @@ func _set_monitoring_enabled(is_enabled: bool) -> void:
 		set_deferred("monitoring", is_enabled)
 	else:
 		monitoring = is_enabled
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

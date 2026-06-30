@@ -39,11 +39,11 @@ func _ready() -> void:
 
 	if starts_locked:
 		_collect_room_enemies()
-		_set_blocker_open(false)
+		_set_blocker_open(false, false)
 		locked_until_room_clear = true
 		set_process(true)
 	else:
-		_set_blocker_open(true)
+		_set_blocker_open(true, false)
 		set_process(false)
 
 	if lock_after_entry:
@@ -171,9 +171,9 @@ func _direction_can_trigger_lock(direction: Vector2i) -> bool:
 	return false
 
 
-func _set_blocker_open(should_open: bool) -> void:
+func _set_blocker_open(should_open: bool, play_sound := true) -> void:
 	if blocker != null and blocker.has_method("set_open"):
-		blocker.call("set_open", should_open, false)
+		blocker.call("set_open", should_open, false, play_sound)
 
 
 func _find_player() -> Node2D:

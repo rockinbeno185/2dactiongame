@@ -24,6 +24,7 @@ enum EventState {
 @export var left_fire_path := NodePath("LeftFire")
 @export var right_fire_path := NodePath("RightFire")
 @export var message_path := NodePath("Message")
+@export var event_solids_path := NodePath("EventSolids")
 @export var appear_frame_duration := 0.08
 @export var message_start_delay := 0.12
 @export var letter_interval := 0.055
@@ -33,6 +34,7 @@ enum EventState {
 @onready var left_fire: Sprite2D = get_node_or_null(left_fire_path) as Sprite2D
 @onready var right_fire: Sprite2D = get_node_or_null(right_fire_path) as Sprite2D
 @onready var message: Node2D = get_node_or_null(message_path) as Node2D
+@onready var event_solids: Node = get_node_or_null(event_solids_path)
 
 var state := EventState.HIDDEN
 var appear_time := 0.0
@@ -62,12 +64,14 @@ func start_hidden() -> void:
 	_hide_actors()
 	_hide_poofs()
 	_reset_message()
+	_set_event_solids_enabled(false)
 	set_process(false)
 
 
 func sleep() -> void:
 	_hide_actors()
 	_hide_poofs()
+	_set_event_solids_enabled(false)
 
 	if _is_inside_active_room() and _message_has_visible_text():
 		state = EventState.EXIT_TEXT_ONLY
@@ -88,6 +92,8 @@ func appear() -> void:
 	_hide_actors()
 	_show_poofs()
 	_set_poof_frame(0)
+	_set_event_solids_enabled(true)
+	_play_audio_manager_sound("play_special_pickup")
 	set_process(true)
 
 
@@ -125,6 +131,7 @@ func _update_typing(delta: float) -> void:
 		letter_time -= letter_interval
 		visible_character_count += 1
 		_set_message_characters(visible_character_count)
+		_play_audio_manager_sound("play_basic_pickup_or_text")
 
 	if visible_character_count >= total_character_count:
 		state = EventState.REVEALED
@@ -182,6 +189,24 @@ func _show_poofs() -> void:
 func _hide_poofs() -> void:
 	for poof in poof_sprites:
 		poof.visible = false
+
+
+func _set_event_solids_enabled(is_enabled: bool) -> void:
+	_set_collision_disabled(event_solids, not is_enabled)
+
+
+func _set_collision_disabled(root: Node, disabled: bool) -> void:
+	if root == null:
+		return
+	if root is CollisionShape2D:
+		var collision_shape := root as CollisionShape2D
+		if collision_shape.is_inside_tree():
+			collision_shape.set_deferred("disabled", disabled)
+		else:
+			collision_shape.disabled = disabled
+
+	for child in root.get_children():
+		_set_collision_disabled(child, disabled)
 
 
 func _set_poof_frame(frame_index: int) -> void:
@@ -279,3 +304,9 @@ func _node_is_descendant_of(node: Node, possible_parent: Node) -> bool:
 		current = current.get_parent()
 
 	return false
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

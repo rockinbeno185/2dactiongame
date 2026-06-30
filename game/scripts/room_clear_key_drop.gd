@@ -41,6 +41,7 @@ func _process(_delta: float) -> void:
 		drop_node.call("set_active", true)
 	elif drop_node is CanvasItem:
 		(drop_node as CanvasItem).visible = true
+	_play_audio_manager_sound("play_reward_appears")
 
 
 func _collect_room_enemies() -> void:
@@ -71,3 +72,9 @@ func _all_room_enemies_defeated() -> bool:
 
 func _on_drop_picked_up() -> void:
 	set_process(false)
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

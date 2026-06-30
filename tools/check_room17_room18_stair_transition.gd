@@ -6,9 +6,9 @@ const ROOM17_COORDS := Vector2i(-1, -5)
 const ROOM18_COORDS := Vector2i(-2, -5)
 const ROOM17_WORLD_POSITION := Vector2(256, 880)
 const ROOM17_STAIR_POSITION := Vector2(132, 152)
-const ROOM17_RETURN_POSITION := Vector2(120, 168)
-const ROOM18_LADDER_EXIT_POSITION := Vector2(56, 72)
-const ROOM18_LADDER_END_POSITION := Vector2(56, 88)
+const ROOM17_RETURN_POSITION := Vector2(112, 144)
+const ROOM18_LADDER_END_POSITION := Vector2(56, 152)
+const ROOM18_PLATFORM_TEST_POSITION := Vector2(136, 152)
 const SIDESCROLLER_START_MENU_MAP_CELL := "StartMenu/StartMenuMapCell1_0"
 
 
@@ -18,6 +18,9 @@ func _initialize() -> void:
 	await process_frame
 
 	if not await _check_room17_to_room18(dungeon):
+		quit(1)
+		return
+	if not await _check_room18_lane_clamp(dungeon):
 		quit(1)
 		return
 	if not await _check_room18_stays_off_maps(dungeon):
@@ -96,9 +99,29 @@ func _check_room18_stays_off_maps(dungeon: Node) -> bool:
 	return true
 
 
+func _check_room18_lane_clamp(dungeon: Node) -> bool:
+	var player := dungeon.get_node("Player") as Node2D
+	player.position = ROOM18_PLATFORM_TEST_POSITION + Vector2(0.0, 1.0)
+	await physics_frame
+
+	var event := InputEventKey.new()
+	event.keycode = KEY_DOWN
+	event.pressed = true
+	Input.parse_input_event(event)
+	for _frame in range(6):
+		await physics_frame
+	event.pressed = false
+	Input.parse_input_event(event)
+
+	if player.position.y != ROOM18_PLATFORM_TEST_POSITION.y:
+		return _fail(dungeon, "Room 18 side-scroller lane should keep Link aligned to the platform row.")
+
+	return true
+
+
 func _check_room18_to_room17(dungeon: Node) -> bool:
 	var player := dungeon.get_node("Player") as Node2D
-	player.position = ROOM18_LADDER_EXIT_POSITION
+	player.position = ROOM18_LADDER_END_POSITION
 	await physics_frame
 
 	var event := InputEventKey.new()
@@ -120,6 +143,9 @@ func _check_room18_to_room17(dungeon: Node) -> bool:
 		return _fail(dungeon, "Room 18 ladder did not return to Room 17.")
 	if player.position != ROOM17_RETURN_POSITION:
 		return _fail(dungeon, "Player should reappear left of the Room 17 stair tile.")
+	await physics_frame
+	if not _player_spawn_is_clear(player):
+		return _fail(dungeon, "Room 17 return spawn should be clear of blocks and solid tiles.")
 	for _frame in range(8):
 		await physics_frame
 	if Vector2i(int(dungeon.get("current_room_x")), int(dungeon.get("current_room_y"))) != ROOM17_COORDS:
@@ -188,6 +214,22 @@ func _wait_for_room_coords(dungeon: Node, expected_room_coords: Vector2i) -> boo
 		frame_limit -= 1
 
 	return false
+
+
+func _player_spawn_is_clear(player: Node2D) -> bool:
+	var body := player as CharacterBody2D
+	var collision := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if body == null or collision == null or collision.shape == null:
+		return false
+
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collision.shape
+	query.transform = collision.global_transform
+	query.collision_mask = body.collision_mask
+	query.exclude = [body.get_rid()]
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	return root.world_2d.direct_space_state.intersect_shape(query, 8).is_empty()
 
 
 func _wait_for_start_menu(dungeon: Node, expected_open: bool) -> bool:

@@ -12,6 +12,7 @@ signal pushed(direction: Vector2i)
 @export var push_hold_time := 0.22
 @export var push_distance := 16.0
 @export var slide_duration := 0.52
+@export var plays_secret_unlocked_sound := true
 @export var collision_shape_path := NodePath("CollisionShape2D")
 
 const CLEARANCE_QUERY_SHRINK := 1.0
@@ -51,6 +52,7 @@ func _start_push(direction: Vector2i) -> void:
 
 	is_sliding = true
 	was_pushed = true
+	_play_audio_manager_sound("play_block_or_door")
 	push_started.emit(direction)
 
 	var tween := create_tween()
@@ -61,6 +63,8 @@ func _start_push(direction: Vector2i) -> void:
 func _on_slide_finished(direction: Vector2i) -> void:
 	is_sliding = false
 	_reset_push_hold()
+	if plays_secret_unlocked_sound:
+		_play_audio_manager_sound("play_secret_unlocked")
 	pushed.emit(direction)
 
 
@@ -160,3 +164,9 @@ func _up_pressed() -> bool:
 
 func _down_pressed() -> bool:
 	return Input.is_action_pressed("move_down")
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

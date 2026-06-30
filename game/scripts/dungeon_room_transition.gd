@@ -74,11 +74,12 @@ const TRIFORCE_PICKUP_SEQUENCE_TYPE := "triforce_demo_end"
 @export var item_pickup_hold_duration := 1.0
 @export var stair_room17_coords := Vector2i(-1, -5)
 @export var stair_sidescroller_coords := Vector2i(-2, -5)
+@export var pre_boss_room_coords := Vector2i(2, -3)
 @export var stair_room17_rect := Rect2(128.0, 80.0, 8.0, 16.0)
-@export var stair_room17_spawn_position := Vector2(120.0, 168.0)
+@export var stair_room17_spawn_position := Vector2(112.0, 144.0)
 @export var stair_sidescroller_ladder_rect := Rect2(48.0, 0.0, 16.0, 18.0)
 @export var stair_sidescroller_ladder_start := Vector2(56.0, 64.0)
-@export var stair_sidescroller_ladder_end := Vector2(56.0, 88.0)
+@export var stair_sidescroller_ladder_end := Vector2(56.0, 152.0)
 @export var stair_ladder_walk_duration := 0.35
 @export var death_flash_duration := 1.0
 @export var death_spin_duration := 1.5
@@ -138,6 +139,8 @@ func _ready() -> void:
 	_hide_all_room_enemies()
 	world.position = Vector2.ZERO
 	player.position = DUNGEON_ENTRY_END
+	_sync_player_side_scroller_mode()
+	_sync_pre_boss_roar()
 
 	if play_start_intro:
 		_begin_start_intro()
@@ -296,6 +299,7 @@ func _begin_room_transition(direction: Vector2i) -> void:
 		return
 
 	transitioning = true
+	_set_pre_boss_roar_active(false)
 	_hide_all_room_enemies()
 	_hide_all_transient_room_drops()
 	_run_room_transition(direction)
@@ -360,11 +364,13 @@ func _run_room_transition(direction: Vector2i) -> void:
 	player.position = entry_position
 	player.visible = true
 	_sync_hud_minimap_current_room()
+	_sync_player_side_scroller_mode()
 
 	player.set_scripted_walk_direction(Vector2.ZERO)
 	player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
+	_sync_pre_boss_roar()
 	_reveal_current_room_enemies()
 	room_transition_finished.emit(direction, _get_current_room_node())
 
@@ -376,6 +382,8 @@ func _begin_stair_transition_to_sidescroller() -> void:
 		return
 
 	transitioning = true
+	_set_pre_boss_roar_active(false)
+	_play_audio_manager_sound("play_go_down_steps")
 	_run_stair_transition_to_sidescroller()
 
 
@@ -399,6 +407,7 @@ func _run_stair_transition_to_sidescroller() -> void:
 	player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
+	_sync_pre_boss_roar()
 	_reveal_current_room_enemies()
 	room_transition_finished.emit(Vector2i.LEFT, _get_current_room_node())
 
@@ -410,6 +419,7 @@ func _begin_stair_transition_to_room17() -> void:
 		return
 
 	transitioning = true
+	_set_pre_boss_roar_active(false)
 	_run_stair_transition_to_room17()
 
 
@@ -432,6 +442,7 @@ func _run_stair_transition_to_room17() -> void:
 	player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
+	_sync_pre_boss_roar()
 	_reveal_current_room_enemies()
 	room_transition_finished.emit(Vector2i.RIGHT, _get_current_room_node())
 
@@ -441,6 +452,7 @@ func begin_wallmaster_reset() -> void:
 		return
 
 	transitioning = true
+	_set_pre_boss_roar_active(false)
 	_run_wallmaster_reset()
 
 
@@ -471,6 +483,7 @@ func _run_wallmaster_reset() -> void:
 		player.set_controls_enabled(true)
 	_set_player_collision_enabled(true)
 	transitioning = false
+	_sync_pre_boss_roar()
 	_reveal_current_room_enemies()
 	room_transition_finished.emit(Vector2i.ZERO, _get_current_room_node())
 
@@ -483,6 +496,45 @@ func _move_to_room_coords(room_coords: Vector2i) -> void:
 		-current_room_y * ROOM_HEIGHT
 	)
 	_sync_hud_minimap_current_room()
+	_sync_player_side_scroller_mode()
+	_sync_pre_boss_roar()
+
+
+func _sync_player_side_scroller_mode() -> void:
+	if not player.has_method("set_side_scroller_lane"):
+		return
+
+	if Vector2i(current_room_x, current_room_y) == stair_sidescroller_coords:
+		player.call(
+			"set_side_scroller_lane",
+			true,
+			stair_sidescroller_ladder_end.y,
+			_get_sidescroller_ladder_screen_rect()
+		)
+	else:
+		player.call("set_side_scroller_lane", false)
+
+
+func _sync_pre_boss_roar() -> void:
+	_set_pre_boss_roar_active(Vector2i(current_room_x, current_room_y) == pre_boss_room_coords)
+
+
+func _set_pre_boss_roar_active(is_active: bool) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method("set_pre_boss_roar_active"):
+		audio_manager.call("set_pre_boss_roar_active", is_active)
+
+
+func _get_sidescroller_ladder_screen_rect() -> Rect2:
+	var top := HUD_HEIGHT + stair_sidescroller_ladder_rect.position.y
+	var bottom := maxf(
+		HUD_HEIGHT + stair_sidescroller_ladder_rect.end.y,
+		stair_sidescroller_ladder_end.y + 1.0
+	)
+	return Rect2(
+		Vector2(stair_sidescroller_ladder_rect.position.x, top),
+		Vector2(stair_sidescroller_ladder_rect.size.x, bottom - top)
+	)
 
 
 func _tween_node_property(node: Node, property: NodePath, value: Variant, duration: float) -> void:
@@ -643,6 +695,9 @@ func _pickup_uses_triforce_demo_end(pickup: Node) -> bool:
 
 
 func _run_triforce_demo_end_sequence(pickup: Node) -> void:
+	_set_pre_boss_roar_active(false)
+	_play_audio_manager_sound("play_special_pickup")
+	_play_triforce_fanfare()
 	demo_ending_active = true
 	item_pickup_sequence_active = true
 	transitioning = true
@@ -699,6 +754,16 @@ func _run_triforce_demo_end_sequence(pickup: Node) -> void:
 	_set_intro_wipe_visible(false)
 	_set_triforce_white_flash_visible(false)
 	triforce_demo_ending_complete = true
+
+
+func _play_triforce_fanfare() -> void:
+	_play_audio_manager_sound("play_triforce_fanfare")
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)
 
 
 func _center_player_on_pickup(pickup: Node) -> void:
@@ -1014,6 +1079,7 @@ func _on_player_died() -> void:
 
 	game_over_active = true
 	transitioning = true
+	_set_pre_boss_roar_active(false)
 	_run_game_over_sequence()
 
 
@@ -1043,6 +1109,7 @@ func _run_game_over_sequence() -> void:
 
 	if player.has_method("begin_death_spin"):
 		player.begin_death_spin()
+	_play_audio_manager_sound("play_game_over_spin")
 	_set_game_over_overlay_alpha(game_over_red_overlay, death_red_overlay_alpha)
 	await _spin_player_for_game_over()
 

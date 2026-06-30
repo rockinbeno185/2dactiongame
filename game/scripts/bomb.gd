@@ -109,6 +109,7 @@ func _start_explosion() -> void:
 	explosion_time = 0.0
 	explosion_step_index = -1
 	add_to_group("bomb_explosion")
+	_play_audio_manager_sound("play_bomb_explode")
 	_set_bomb_visible(false)
 	_set_explosion_visible(true)
 	_set_explosion_step(0)
@@ -287,3 +288,9 @@ func _deal_damage(enemy: Node) -> void:
 			return
 
 	enemy.call("receive_player_attack", self)
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)

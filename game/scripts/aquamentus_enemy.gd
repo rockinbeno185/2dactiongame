@@ -184,6 +184,7 @@ func receive_player_attack(_attacker: Node, damage_units := 1) -> void:
 		_enter_dying()
 		return
 
+	_play_audio_manager_sound("play_boss_damage")
 	_start_hit_invincibility()
 
 
@@ -269,6 +270,7 @@ func _enter_dying() -> void:
 	state = BossState.DYING
 	death_time = 0.0
 	_reset_damage_palette()
+	_play_audio_manager_sound("play_boss_death")
 	_set_death_sprite_frame(0)
 
 
@@ -293,6 +295,7 @@ func _spawn_fireball_spread() -> void:
 	if projectile_parent == null:
 		return
 
+	_play_audio_manager_sound("play_boss_attack")
 	var start_position := global_position + mouth_offset
 	for fireball_direction in FIREBALL_DIRECTIONS:
 		var fireball := FIREBALL_SCRIPT.new()
@@ -322,6 +325,7 @@ func _spawn_heart_container_reward() -> void:
 	pickup_parent.add_child(heart_container)
 	if heart_container.has_method("set_active"):
 		heart_container.call("set_active", true)
+	_play_audio_manager_sound("play_reward_appears")
 
 
 func _get_or_create_pickup_parent() -> Node2D:
@@ -359,6 +363,12 @@ func _clear_fireballs() -> void:
 			fireball.queue_free()
 
 	active_fireballs.clear()
+
+
+func _play_audio_manager_sound(method_name: String) -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager != null and audio_manager.has_method(method_name):
+		audio_manager.call(method_name)
 
 
 func _setup_damage_palette_material() -> void:

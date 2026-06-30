@@ -135,6 +135,7 @@ func _try_pick_up(body: Node) -> void:
 	visible = false
 	_set_monitoring_enabled(false)
 	set_physics_process(false)
+	_play_pickup_sound()
 	picked_up.emit(self)
 	queue_free()
 
@@ -317,6 +318,18 @@ func _is_fairy() -> bool:
 
 func _is_rupee() -> bool:
 	return drop_type == DROP_RUPEE_1 or drop_type == DROP_RUPEE_5
+
+
+func _play_pickup_sound() -> void:
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if audio_manager == null:
+		return
+
+	if _is_rupee() and audio_manager.has_method("play_rupee_pickup"):
+		var amount := 5 if drop_type == DROP_RUPEE_5 else 1
+		audio_manager.call("play_rupee_pickup", amount)
+	elif audio_manager.has_method("play_basic_pickup_or_text"):
+		audio_manager.call("play_basic_pickup_or_text")
 
 
 func _is_heart() -> bool:

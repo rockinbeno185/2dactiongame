@@ -25,6 +25,7 @@ tile_set = ExtResource("1_rmm61")
 
 [node name="Solids" type="StaticBody2D" parent="Room" unique_id=1556836350]
 script = ExtResource("2_281fk")
+collision_clearance_cells = Array[Vector2i]([Vector2i(30, 8), Vector2i(31, 8), Vector2i(30, 9), Vector2i(31, 9), Vector2i(30, 10), Vector2i(31, 10), Vector2i(30, 11), Vector2i(31, 11), Vector2i(30, 12), Vector2i(31, 12)])
 
 [node name="OverheadTiles" type="TileMapLayer" parent="Room" unique_id=2084680701]
 z_index = 20
